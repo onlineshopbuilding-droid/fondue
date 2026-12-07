@@ -52,8 +52,12 @@ describe('asset directory', () => {
   });
 
   it('points at the very art objects of the sources and describes the joints of figure parts', () => {
-    expect(ASSETS[propKey('coin')].art).toBe(PROPS.coin);
-    expect(ASSETS[landscapeKey('marsh', 'near')].art).toBe(LANDSCAPE_ART.marsh.near);
+    // The directory before overrides holds the very source objects; ASSETS adds only the image URL.
+    const plain = buildAssets();
+    expect(plain[propKey('coin')].art).toBe(PROPS.coin);
+    expect(plain[landscapeKey('marsh', 'near')].art).toBe(LANDSCAPE_ART.marsh.near);
+    expect(ASSETS[propKey('coin')].art).toEqual({ ...PROPS.coin, image: ASSET_OVERRIDES[propKey('coin')] });
+    expect(ASSETS[landscapeKey('marsh', 'near')].art).toEqual({ ...LANDSCAPE_ART.marsh.near, image: ASSET_OVERRIDES[landscapeKey('marsh', 'near')] });
     const body = RIGS.grunt.parts.find((p) => p.name === 'body')!;
     expect(ASSETS['rig:grunt:body']).toMatchObject({ kind: 'rigPart', group: 'boot', scale: 2, joint: { x: body.x, y: body.y, anim: body.anim } });
     expect(ASSETS['rig:grunt:body'].art).toBe(body.art);
@@ -116,9 +120,24 @@ describe('asset directory', () => {
     expect(weaponArt('noSuchWeapon', 3).svg.startsWith('<svg')).toBe(true);
   });
 
-  it('ships without overrides, so the normal game shows the built-in art', () => {
-    expect(ASSET_OVERRIDES).toEqual({});
-    for (const a of listAssets()) expect(a.art.image, a.name).toBeUndefined();
+  it('ships the painted art as overrides: known names, files that exist, figures stay built-in', () => {
+    // Since the ChatGPT art (Dec 2026) the game shows image files for coin, cheese, weapon icons,
+    // keep stages and landscape strips (docs/GRAFIK-AUSTAUSCHEN.md, section 7).
+    const names = Object.keys(ASSET_OVERRIDES);
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      expect(ASSETS[name], name).toBeDefined();
+      expect(name.startsWith('rig:'), name).toBe(false);
+      const url = ASSET_OVERRIDES[name];
+      expect(url.startsWith(import.meta.env.BASE_URL + 'assets/'), name).toBe(true);
+      // The file is served from public/ and must be in the repository.
+      expect(() => readFileSync(new URL(`../../public/${url.slice(import.meta.env.BASE_URL.length)}`, import.meta.url)), name).not.toThrow();
+    }
+    // Every keep stage and every painted landscape layer comes as a whole set, never half and half.
+    const keeps = names.filter((n) => /^prop:keep\d$/.test(n));
+    expect(keeps.length === 0 || keeps.length === 7).toBe(true);
+    // Only overridden names carry an image.
+    for (const a of listAssets()) expect(a.art.image, a.name).toBe(ASSET_OVERRIDES[a.name]);
   });
 
   it('an override sets the image and leaves size, anchor, SVG and the source art alone', () => {

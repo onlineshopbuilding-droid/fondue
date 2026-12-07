@@ -7,9 +7,10 @@ import type { Landscape } from '../config/waves';
 import type { ViewState } from '../net/snapshot';
 import { slotAt } from '../sim/slots';
 import type { Meta } from '../sim/types';
-import { keepStagesReady, propKey, TEX_SCALE, wantKeepStages, wantWeaponTiers, weaponKey, weaponTiersReady } from './textures';
+import { fromImage, keepStagesReady, propKey, TEX_SCALE, wantKeepStages, wantWeaponTiers, weaponKey, weaponTiersReady } from './textures';
 import type { GameView } from './viewport';
 import { castleArtIndex, clampCastleTier } from '../art/castle/tiers';
+import { KEEP_BUILT_IN, KEEP_IMAGE } from '../art/castle/keepImage';
 
 const FINGER_CSS = 27;
 const RING_RADIUS = 40;
@@ -90,6 +91,8 @@ export class CastleView {
   private thornReach = 0;
   private view!: GameView;
   private tierName = '';
+  /** The shown keep stage is an image file with its own door (KEEP_IMAGE). */
+  private imageKeep = false;
   /** Dev and test hook: shows this castle tier (1 to 7) whatever the run has bought; null = the run's own. */
   previewTier: number | null = null;
 
@@ -168,17 +171,22 @@ export class CastleView {
       this.tierName = name;
       this.keep.setTexture(propKey(`keep${tier}`));
       this.glow.setTexture(propKey(`keepGlow${tier}`));
+      // Window light and snow caps are drawn for the built-in keep; on a picture they would float beside it.
+      this.imageKeep = fromImage(propKey(`keep${tier}`));
+      const k = this.imageKeep ? KEEP_IMAGE : KEEP_BUILT_IN;
+      this.keep.setPosition(k.x, k.footY).setScale(k.scale / TEX_SCALE, k.scaleY / TEX_SCALE);
       this.foot.setTexture(propKey(`foot_${land}`));
       this.ground.setTexture(propKey(`keepGround_${land}`));
       const weather = land === 'snowpine' ? `keepWeather_snowpine_${tier}` : land === 'meadow' ? null : `keepWeather_${land}`;
-      this.weather.setVisible(weather !== null);
+      this.weather.setVisible(weather !== null && !this.imageKeep);
       if (weather) this.weather.setTexture(propKey(weather));
     }
-    this.keep.setTint(tint);
+    // A painted door has no picture of its own to flash, so the whole keep blushes briefly when hit.
+    this.keep.setTint(this.imageKeep && this.gateFlash > 0.5 ? 0xffc4b4 : tint);
     this.weather.setTint(tint);
     this.ground.setTint(tint);
     this.foot.setTint(tint);
-    this.glow.setAlpha(Math.min(1, night * 1.6));
+    this.glow.setAlpha(this.imageKeep ? 0 : Math.min(1, night * 1.6));
     const low = Math.min(1, night * 2);
     this.shadow.setScale((1 + low * SHADOW_STRETCH) / TEX_SCALE, 1 / TEX_SCALE).setAlpha(1 - night * 0.6);
 
@@ -191,7 +199,9 @@ export class CastleView {
     this.gateFlash = Math.max(0, this.gateFlash - 0.12);
     const off = this.gateFlash * 3 * (Math.random() - 0.5);
     this.gate.x = WORLD.gateX - 74 + off;
-    this.cracks.x = this.gate.x;
+    this.gate.setVisible(!this.imageKeep);
+    this.cracks.x = this.imageKeep ? KEEP_IMAGE.cracksX + off : this.gate.x;
+    this.cracks.y = this.imageKeep ? KEEP_IMAGE.cracksY : 620;
     this.gate.setTint(this.gateFlash > 0.5 ? 0xffb0a0 : tint);
 
     this.ring.clear();

@@ -4,7 +4,7 @@ import { CLOUDS, LANDSCAPE_ART, type SkyStops } from '../art/landscapes';
 import { rng } from '../art/shade';
 import type { Landscape } from '../config/waves';
 import { WORLD } from '../config/field';
-import { CLOUD_SCALE, LAND_SCALE, cloudKey, landscapeKey, landscapeReady, wantLandscape } from './textures';
+import { CLOUD_SCALE, LAND_SCALE, cloudKey, fromImage, landscapeKey, landscapeReady, wantLandscape } from './textures';
 import type { GameView } from './viewport';
 
 /** How far to the right the widest supported screen can look. */
@@ -23,6 +23,13 @@ const SKY_REACH = 640;
 const SKY_TOP = -SKY_REACH - 60;
 const SKY_BOTTOM = WORLD.height + 60;
 const SKY_STOPS = [-300, 200, 470, 575];
+
+/**
+ * Strips painted as image files (docs/GRAFIK-AUSTAUSCHEN.md, section 7) are drawn at this share of
+ * their box. Their near layer carries big trees and rocks; at full size it would hide the hills and
+ * crowd the sky where raiders fly, so it is drawn smaller (and tiled more often).
+ */
+const IMAGE_LAYER_SCALE = { far: 1, mid: 1, near: 0.8, ground: 1 } as const;
 
 /** How strongly each layer takes on the colour of the air at dusk and night: distance haze. */
 const HAZE = { far: 0.6, mid: 0.38, near: 0.18, ground: 0 } as const;
@@ -258,8 +265,10 @@ export class Background {
     if (!landscapeReady(land)) { wantLandscape(land); return; }
     this.land = land;
     for (const [main, copy, layer] of this.layers()) {
-      main.setTexture(landscapeKey(land, layer));
-      copy.setTexture(landscapeKey(land, layer));
+      const key = landscapeKey(land, layer);
+      const scale = (fromImage(key) ? IMAGE_LAYER_SCALE[layer] : 1) / LAND_SCALE[layer];
+      main.setTexture(key).setScale(scale);
+      copy.setTexture(key).setScale(scale);
     }
     this.lastSkyKey = '';
   }

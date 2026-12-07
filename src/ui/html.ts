@@ -3,6 +3,7 @@
 import { RIGS } from '../art/characters';
 import { PROPS } from '../art/props';
 import { weaponArt } from '../art/weapons';
+import { ASSETS, propKey } from '../art/registry';
 import type { EnemyType } from '../config/enemies';
 
 /** Makes any text safe to place inside HTML or an attribute. */
@@ -21,8 +22,11 @@ const pageUri = (svg: string): string => {
   return URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
 };
 
-/** A prop drawing as an address an <img> can show. */
-export const artUri = (name: string) => svgUri(PROPS[name].svg);
+/** The image file that replaces a prop (src/config/assets.ts), or undefined if it shows its drawing. */
+export const propImage = (name: string): string | undefined => ASSETS[propKey(name)]?.art.image;
+
+/** A prop drawing (or the image file that replaces it) as an address an <img> can show. */
+export const artUri = (name: string) => propImage(name) ?? svgUri(PROPS[name].svg);
 
 const weaponCache = new Map<string, string>();
 
@@ -36,10 +40,13 @@ export function weaponUri(id: string, tier = 1): string {
 
 const propCache = new Map<string, string>();
 
-/** A prop drawing as an address, cached (the keep stages are large). Empty if the prop is unknown. */
+/**
+ * A prop drawing (or the image file that replaces it) as an address, cached (the keep stages are
+ * large). Empty if the prop is unknown.
+ */
 export function propUri(name: string): string {
   let uri = propCache.get(name);
-  if (uri === undefined) { uri = PROPS[name] ? pageUri(PROPS[name].svg) : ''; propCache.set(name, uri); }
+  if (uri === undefined) { uri = PROPS[name] ? propImage(name) ?? pageUri(PROPS[name].svg) : ''; propCache.set(name, uri); }
   return uri;
 }
 
