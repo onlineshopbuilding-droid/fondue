@@ -34,3 +34,16 @@ damit man sie später gleich aussehend nachbauen oder ändern kann.
 Satz davor: "Create one image: a game sprite sheet for my mobile game. Redraw the 5 objects in the
 lower row of the attached picture (…). … They are siege devices mounted on a castle wall, each
 standing on a small wooden plank base."
+| support | waffen-support.jpg | golden fondue pot on a small burner stand; iron fire brazier on a wooden post; white glove waving; iron gauntlet fist; wooden toolbox with a hammer and a curled alphorn |
+| passive | waffen-passive.jpg | chubby marmot guard with a little helmet and a small crossbow; big wooden crossbow bolt launcher; bell under a small red roof with a lightning sign; small wooden catapult with a cheese ball; straw beehive with two bees |
+| gate | waffen-gate.jpg | short black mortar on a wooden cart; curled-up hedgehog; long alphorn on a stand pointing down right; tilting cauldron pouring cheese above a stone slab; log hanging on two chains |
+
+## Gold-Version (Stufe 4-7), direkt nach dem Grundblatt im selben Chat
+
+> Now make the fully upgraded royal version of your last image: the same 5 objects in exactly the same
+> layout, positions, sizes and orientation, but each one luxuriously upgraded for the top level of the
+> game: polished gold fittings and bands instead of iron, small red and blue gems, a tiny red pennant
+> with a gold edelweiss on each plank base, richer colors, a few golden sparkles. Same painted cartoon
+> style, bold dark brown outlines. Fully transparent background, no text, no frames, no shadows. Square image.
+
+Gespeichert als `weapons-<slot>-royal.png`.

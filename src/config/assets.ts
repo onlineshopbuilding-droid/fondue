@@ -18,6 +18,8 @@
  * several times), e.g. `?asset=rig:grunt:body=/assets/grunt-body.png`.
  */
 
+import { CHATGPT_ART } from './chatgptArt';
+
 /** URL of a file in `public/assets/`, correct under any base path. */
 // Outside Vite (Playwright specs and scripts under plain Node import the asset directory) there is no
 // import.meta.env; the root path stands in there.
@@ -55,4 +57,6 @@ export const ASSET_OVERRIDES: Record<string, string> = {
   'land:snowpine:far': assetUrl('chatgpt/snowpine-far.webp'),
   'land:snowpine:mid': assetUrl('chatgpt/snowpine-mid.webp'),
   'land:snowpine:near': assetUrl('chatgpt/snowpine-near.webp'),
+  // Weapons, lobby and props, cut from ChatGPT sheets by scripts/chatgpt/build.py.
+  ...Object.fromEntries(Object.entries(CHATGPT_ART).map(([name, file]) => [name, assetUrl(`chatgpt/${file}`)])),
 };

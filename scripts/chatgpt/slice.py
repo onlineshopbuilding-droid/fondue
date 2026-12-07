@@ -15,7 +15,7 @@ from PIL import Image, ImageFilter
 
 STEP = 4          # work on a 1/4 grid: fast and joins tiny gaps
 ALPHA_MIN = 24    # pixels below this alpha count as background
-GAP = 6           # grid cells (x STEP px) that still join two parts into one object
+GAP = 3           # grid cells (x STEP px) of growth: parts closer than 2 x GAP x STEP px join
 MIN_SHARE = 0.01  # blobs smaller than this share of all pixels are specks, joined to the nearest object
 
 
@@ -54,7 +54,7 @@ def main() -> None:
     for b in big:
         ys = [c[0] for c in b]
         xs = [c[1] for c in b]
-        boxes.append([min(xs), min(ys), max(xs), max(ys)])
+        boxes.append([min(xs), min(ys), max(xs), max(ys), list(b)])
     for b in found:
         if len(b) >= total * MIN_SHARE:
             continue
@@ -63,8 +63,9 @@ def main() -> None:
         near = min(boxes, key=lambda r: max(r[0] - cx, 0, cx - r[2]) + max(r[1] - cy, 0, cy - r[3]))
         near[0], near[1] = min(near[0], min(c[1] for c in b)), min(near[1], min(c[0] for c in b))
         near[2], near[3] = max(near[2], max(c[1] for c in b)), max(near[3], max(c[0] for c in b))
+        near[4].extend(b)
     if len(boxes) != len(names):
-        sys.exit(f'{sheet.name}: found {len(boxes)} objects, expected {len(names)}: {boxes}')
+        sys.exit(f'{sheet.name}: found {len(boxes)} objects, expected {len(names)}: {[r[:4] for r in boxes]}')
     # reading order: objects whose vertical centres are close share a row
     boxes.sort(key=lambda r: (r[1] + r[3]) / 2)
     rows, row = [], [boxes[0]]
@@ -78,9 +79,16 @@ def main() -> None:
     ordered = [r for rw in rows for r in sorted(rw, key=lambda r: r[0])]
     out_dir.mkdir(parents=True, exist_ok=True)
     pad = GAP * STEP
-    for name, (x0, y0, x1, y1) in zip(names, ordered):
+    for name, (x0, y0, x1, y1, cells) in zip(names, ordered):
+        # only this object's pixels: its grown blob cells, scaled back up, mask the sheet's alpha
+        own = np.zeros(mask.shape, dtype=np.uint8)
+        for cy, cx in cells:
+            own[cy, cx] = 255
+        own_full = Image.fromarray(own).resize(im.size, Image.Resampling.NEAREST)
+        alone = im.copy()
+        alone.putalpha(Image.fromarray(np.minimum(np.array(alpha), np.array(own_full))))
         box = (max(0, x0 * STEP - pad), max(0, y0 * STEP - pad), min(im.width, (x1 + 1) * STEP + pad), min(im.height, (y1 + 1) * STEP + pad))
-        part = im.crop(box)
+        part = alone.crop(box)
         part = part.crop(part.getbbox())
         part.save(out_dir / f'{name}.png')
         print(f'{name}: {part.width}x{part.height} from {box}')
