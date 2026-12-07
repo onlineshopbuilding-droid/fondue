@@ -15,7 +15,8 @@ import {
   buy, castleTierBuyableAt, equip, levelsReached, quote, slotCastleTier, slotIntro, slotOpen, slotRole, unlockLevelOf,
   weaponsForRole, type Price, type Quote, type Target,
 } from '../../modes';
-import { BACK_BUTTON, esc, pipsHtml, propUri, weaponUri } from '../html';
+import { BACK_BUTTON, esc, pipsHtml, propImage, propUri, weaponUri } from '../html';
+import { KEEP_IMAGE } from '../../art/castle/keepImage';
 import { finishFirstUpgrade, firstUpgradeDue, markIntroSeen, pendingIntros } from '../../modes/tutorial';
 import { CASTLE_BUILD, FIRST_UPGRADE } from '../../config/tutorial';
 import { CASTLE_BUILT_LINES, FIRST_UPGRADE_LINES } from '../../config/worlds/fondue/story';
@@ -138,6 +139,18 @@ function image(name: string, x: number, y: number, origin: 'bottomLeft' | 'centr
   return `<image href="${uri}" x="${left}" y="${top}" width="${w}" height="${h}"/>`;
 }
 
+/**
+ * The keep stage with its gate. A painted stage (an image file) has its own door and is placed like
+ * the keep in the fight (KEEP_IMAGE); the built-in drawing gets the separate gate picture.
+ */
+function keepStage(stage: number): string {
+  if (!propImage(`keep${stage}`)) return image(`keep${stage}`, -40, 640, 'bottomLeft') + image(`gate${stage}`, 111, 620, 'bottomLeft');
+  const a = PROPS[`keep${stage}`];
+  const w = a.w * KEEP_IMAGE.scale;
+  const h = a.h * KEEP_IMAGE.scaleY;
+  return `<image href="${propUri(`keep${stage}`)}" x="${KEEP_IMAGE.x}" y="${KEEP_IMAGE.footY - h}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
+}
+
 function keepPicture(ctx: ScreenContext): string {
   const p = ctx.profile;
   const k = p.data.keep;
@@ -158,8 +171,7 @@ function keepPicture(ctx: ScreenContext): string {
       <rect x="${VIEW.x}" y="628" width="${VIEW.w}" height="70" fill="#7c9a4a"/>
       <path d="M185 628 L${VIEW.x + VIEW.w} 620 L${VIEW.x + VIEW.w} 660 L185 666 Z" fill="#c9a46a" opacity="0.8"/>
       ${image('keepGround_meadow', -40, 670, 'bottomLeft')}
-      ${image(`keep${stage}`, -40, 640, 'bottomLeft')}
-      ${image(`gate${stage}`, 111, 620, 'bottomLeft')}
+      ${keepStage(stage)}
       ${weapons}${side}
     </svg>`;
 }

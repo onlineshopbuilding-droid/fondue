@@ -24,6 +24,14 @@ function draw(src: string, art: Art, scale: number, what: string): Promise<HTMLC
   });
 }
 
+/** Names of the assets whose texture really comes from an image file (not the built-in SVG fallback). */
+const FROM_IMAGE = new Set<string>();
+/**
+ * True if this asset's texture was made from its image file. Views use it to place pictures that do
+ * not share the built-in art's layout (the keep stages, the landscape strips).
+ */
+export const fromImage = (name: string): boolean => FROM_IMAGE.has(name);
+
 /**
  * Turns one asset into a canvas. With `art.image` set, that file is drawn into the same box as the
  * SVG (w x h x scale); if it cannot be loaded, the built-in SVG is used and a warning is logged.
@@ -31,7 +39,9 @@ function draw(src: string, art: Art, scale: number, what: string): Promise<HTMLC
 async function rasterise({ name, art, scale }: AssetEntry): Promise<HTMLCanvasElement> {
   if (art.image) {
     try {
-      return await draw(art.image, art, scale, `image ${art.image}`);
+      const canvas = await draw(art.image, art, scale, `image ${art.image}`);
+      FROM_IMAGE.add(name);
+      return canvas;
     } catch {
       console.warn(`Asset ${name}: image ${art.image} could not be loaded, using the built-in art`);
     }
