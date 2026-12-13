@@ -645,30 +645,32 @@ Stand: 511 Assets.
 
 ## 7. Gemalte Bilder im Spiel (ChatGPT, Dezember 2026)
 
-Seit Dezember 2026 zeigt das Spiel für einen Teil der Namen gemalte Bilder statt der eingebauten Zeichnung. Sie wurden mit ChatGPT erzeugt (Stilvorlage `docs/screenshots/art-props.png`) und liegen als WebP in `public/assets/chatgpt/`. Die Zuordnung steht in `ASSET_OVERRIDES` (`src/config/assets.ts`).
+Seit Dezember 2026 zeigt das Spiel für die meisten unbeweglichen Grafiken gemalte Bilder statt der eingebauten Zeichnung. Sie wurden mit ChatGPT erzeugt (Prompts und Ablauf: `docs/grafik/PROMPTS.md`) und liegen als WebP in `public/assets/chatgpt/` (insgesamt **285 Dateien, 6,92 MB**). Die Zuordnung steht in `ASSET_OVERRIDES` (`src/config/assets.ts`), wobei die große Serie automatisch in `src/config/chatgptArt.ts` von `scripts/chatgpt/build.py` erzeugt wird.
 
-| Was | Namen | Dateien |
+| Was | Namen | Dateien (Anzahl) |
 |---|---|---|
-| Münze und Käse | `prop:coin`, `prop:cheese` | `coin.webp`, `cheese.webp` |
-| Waffen-Symbole | `prop:iconWheel`, `prop:iconStomper`, `prop:iconComet`, `prop:iconMortar`, `prop:iconFrost`, `prop:iconBellows`, `prop:iconBolter` | `icon….webp` |
-| Die sieben Burg-Stufen | `prop:keep0` bis `prop:keep6` | `keep0.webp` bis `keep6.webp` |
-| Landschaften, je drei Ebenen | `land:<landschaft>:far`, `:mid`, `:near` für `meadow`, `canyon`, `marsh`, `snowpine` | `<landschaft>-<ebene>.webp` |
+| Münze und Käse | `prop:coin`, `prop:cheese` | `coin.webp`, `cheese.webp` (2) |
+| Waffen-Symbole | `prop:iconWheel`, `prop:iconStomper`, `prop:iconComet`, `prop:iconMortar`, `prop:iconFrost`, `prop:iconBellows`, `prop:iconBolter` | `icon….webp` (7) |
+| Die sieben Burg-Stufen | `prop:keep0` bis `prop:keep6` | `keep0.webp` bis `keep6.webp` (7) |
+| Landschaften, je drei Ebenen | `land:<landschaft>:far`, `:mid`, `:near` für `meadow`, `canyon`, `marsh`, `snowpine` | `<landschaft>-<ebene>.webp` (12) |
+| Alle 25 Waffen (Stufen 1–3 normal, 4–7 königlich) | `weapon:<id>:1` bis `:7` für alle 25 Waffen | `weapons/<id>-<1..7>.webp` (175) |
+| Alle Lobby-Objekte | Türen 1–7, Fenster 1–7, Kessel 1–7, Karten-, Koop- und Endlos-Tische (inkl. kaputt), König, Wache, Throne, Schilder, Deko | `lobby/*.webp` (59) |
+| Spiel-, UI- & Adler-Requisiten | Geschosse (`wheel`, `comet`, `bomb`, `snowball`, `pinecone`, `stone`, `shell`, `hornet`, `swingLog`), Eisblock, Hände (`handOpen`/`Closed`), König (`king`/`kingTalk`), HUD-Icons (`crestToken`, `iconPause`, `iconLocked`, `iconCastle`), Wellenbanner, Adlerhaken & Adlerkopf (`hookChain`, `perchHook`, `eagleHeadOpen`/`Shut`) | `props/*.webp` (23) |
 
-Weiter eingebaut bleiben: alle Figuren (`rig:*`), die Waffen an der Burg (`weapon:*`), die Tore, der Boden (`land:*:ground`), die Wolken, die Halle und alle übrigen Requisiten.
+Weiter eingebaut bleiben: alle animierten Räuber-Figuren (`rig:*`), der Straßenboden (`land:*:ground`), Wolken (`cloud:*`), Effekt-Partikel (`spark`, `dust`, `flame1..3`, `splat1..3`, `steam`), der große Schlachtfeld-Kessel (`potMound`, `potRearBack`, `potRearFront`, `cauldronBack`, `cauldronFront`) sowie die siebenstufigen Lobby-Wände, -Böden und -Decken (`lobby:wall1..7`, `floor1..7`, `ceiling1..7`; Entscheidung E-086).
 
-**WebP statt PNG.** Die Bilder kamen als PNG (zusammen gut 10 MB). Als WebP mit Qualität 88 sind es 1,8 MB, ohne sichtbaren Unterschied. Das zählt fürs Handy. Die PNG-Originale liegen auf Tims Laptop unter `asset-inbox/chatgpt/` (nicht im Repo).
+**WebP statt PNG und Bau-Pipeline.** Alle Blätter werden mit `python scripts/chatgpt/build.py asset-inbox/chatgpt` (reines Pillow ohne NumPy, Windows- und Linux-tauglich, inkrementell gecacht) zerschnitten, auf die gemessenen Zielboxen (`boxes.json`) eingepasst und als WebP (Qualität 88) gespeichert. Zwei gezielte Anpassungen in `build.py`: `prop:hornet` wird horizontal gespiegelt (damit Hornissen nach rechts fliegen wie in der Vorlage) und `prop:iceBlock` erhält 72 % Deckkraft, damit eingefrorene Räuber durch den Eisblock sichtbar bleiben. Die PNG-Originale liegen lokal unter `asset-inbox/chatgpt/` (nicht im Repo).
 
 **Burg-Stufen werden anders platziert als die eingebaute Burg.** Die gemalten Stufen zeigen das ganze Gebäude mit eigenem Tor unten rechts und füllen das ganze Feld von 300 × 660. In voller Größe würde die Mauer weit auf die Straße ragen. Deshalb gilt für eine Stufe, die aus einer Bilddatei kommt, die Platzierung `KEEP_IMAGE` in `src/art/castle/keepImage.ts`:
 
 - Sie wird auf 90 % der Breite und 95 % der Höhe gezeichnet und um 70 Weltpixel nach links gesetzt. So endet die Mauer rechts genau am Tor (`WORLD.gateX`), und der linke Teil des Turms liegt wie bei der eingebauten Burg hinter dem Bildschirmrand.
 - Das gemalte Tor ersetzt das eigene Tor-Bild (`prop:gate*`), das dann ausgeblendet ist. Die Risse (`prop:crack*`) liegen auf dem gemalten Tor. Bei einem Treffer leuchtet die ganze Burg kurz rötlich auf, weil es kein eigenes Tor-Bild mehr zum Aufblitzen gibt.
 - Fensterlicht bei Nacht (`prop:keepGlow*`) und Schnee auf der Burg (`prop:keepWeather_*`) sind für die eingebaute Burg gezeichnet und bleiben bei gemalten Stufen aus.
-- Der Keep Shop zeigt die Burg mit derselben Platzierung.
+- **Passive-Slot (Entscheidung E-087):** Sowohl im Kampf (`src/render/castleView.ts`) als auch im Keep Shop (`src/ui/screens/keep.ts`) trägt eine Holz-Eisen-Konsole am Hauptturm den Passive-Slot (`SLOTS[4]`), sodass er bei den gemalten Burgen nicht mehr frei vor dem Himmel schwebt. Im Kampf wird sie passend zum Tages-/Nachtlicht eingefärbt und nur gezeigt, wenn der Slot belegt ist.
+- Der Keep Shop zeigt die Burg mit derselben Platzierung und nutzt über `weaponUri()` (`src/ui/html.ts`) dieselben gemalten Waffenbilder wie das Schlachtfeld.
 
 Ob eine Stufe aus einer Bilddatei kommt, entscheidet das Spiel beim Laden: Kann die Datei nicht geladen werden, zeigt es die eingebaute Burg mit ihrem Tor an der alten Stelle.
 
 **Landschaften.** Die gemalten Ebenen haben dieselbe Größe (1600 × 320) und stehen mit der Unterkante auf derselben Linie. Die vordere Ebene (`near`) trägt große Bäume und Felsen. In voller Größe verdeckte sie die Hügel und reichte weit in den Himmel, in dem die Räuber fliegen. Sie wird deshalb auf 80 % gezeichnet und öfter wiederholt (`IMAGE_LAYER_SCALE` in `src/render/background.ts`). Dämmerung, Nacht und Dunst färben die gemalten Ebenen wie die eingebauten.
 
-**Bekannte Grenzen.** Der Passive-Slot (rechts oben) sitzt bei den Stufen 1 bis 4 vor dem Himmel neben dem Turm, weil die gemalten Burgen dort keinen zweiten Turm haben. Die Waffen an der Burg sind noch die eingebauten Zeichnungen. Die sieben Waffen-Symbole (`prop:icon…`) sind eingetragen, das Spiel zeigt sie zurzeit aber nirgends; sie wirken erst, wenn ein Bildschirm sie benutzt. Für ein neues Bild gilt: Stufe in derselben Größe (600 × 1320) malen, Tor unten rechts, rechte Mauerkante bei etwa 98 % der Breite.
-
-**Zurück zur eingebauten Grafik:** die Zeilen in `ASSET_OVERRIDES` löschen. Alles andere stellt sich dann von selbst zurück.
+**Zurück zur eingebauten Grafik:** `CHATGPT_ART` und die Einträge in `ASSET_OVERRIDES` leeren. Alles andere stellt sich dann von selbst auf die eingebauten Zeichnungen zurück.

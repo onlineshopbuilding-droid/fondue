@@ -1,37 +1,26 @@
-# Übergabe: ganzes Spiel im ChatGPT-Stil (Stand 07.12.2026, 23:05)
+# Übergabe: ganzes Spiel im ChatGPT-Stil (Stand 13.12.2026)
 
-Angehalten auf Tims Wunsch (Usage für eine andere Session). So geht es weiter.
+Abgeschlossen auf Branch `grafik-chatgpt` (PR #16), bereit für Tims eigene Prüfung und Entscheidung über den Merge nach `main`.
 
 ## Was fertig ist
 
-- PR 16 (Branch `grafik-chatgpt`): gemalte Burg 0-6, Landschaften, Münze, Käse, Waffen-Icons (läuft, getestet).
-- Vorlagen für ChatGPT in `docs/grafik/vorlagen/`: 5 Waffen-Blätter (`waffen-*.jpg`), Lobby
-  (`lobby-door/window/cauldron/maptable/cooptable/endlesstable/props-a/b/c.jpg`),
-  Spiel-Requisiten (`props-shots-a/b`, `props-ui-a/b`, `props-eagle.jpg`).
-- Skripte in `scripts/chatgpt/`:
-  - `sheet.ts` + `compose.py`: Vorlagen-Blatt bauen (alte SVGs + Stilstreifen oben).
-  - `manifest.py`: welches Blatt welche Objekte enthält und welches Asset sie ersetzen.
-  - `slice.py`: Blatt in Einzelobjekte schneiden (getestet: alle 25 Waffen sauber getrennt).
-  - `boxes.ts`: misst, wo die eingebaute Grafik in ihrer Textur sitzt.
-  - `build.py`: schneidet, passt jedes Bild in genau diese Stelle ein (Größe, Füße), speichert WebP
-    unter `public/assets/chatgpt/<gruppe>/` und schreibt `src/config/chatgptArt.ts`
-    (wird in `ASSET_OVERRIDES` eingelesen; im Moment leer).
-- `docs/grafik/PROMPTS.md`: Ablauf und Prompts.
+- **Komplette ChatGPT-Grafikserie eingebaut (285 WebP-Dateien, 6,92 MB in `public/assets/chatgpt/`):**
+  - Burg-Stufen 1–7 (`keep0..6`), 12 Landschaftsebenen (`meadow`, `canyon`, `marsh`, `snowpine`), Münze, Käse, 7 Waffen-Icons (aus PR-Startstand).
+  - Alle 25 Waffen in allen 7 Stufen (175 WebPs: Stufen 1–3 normal, Stufen 4–7 königlich/gold).
+  - Alle 59 Lobby-Objekte (Türen 1–7, Fenster 1–7, Kessel 1–7, Karten-, Koop- und Endlos-Tische inkl. kaputtem Zustand, König, Wachen, Throne, Schilder, Deko).
+  - Alle 23 Spiel-, UI- und Adler-Requisiten (Geschosse, Eisblock mit 72 % Deckkraft, gespiegelte Hornisse, Hände, König mit geschlossenem/offenem Mund, HUD-Icons, Wellenbanner, Adlerhaken, Kette, Adlerkopf offen/geschlossen).
+- **Entscheidungen umgesetzt (`docs/ENTSCHEIDUNGEN.md`, E-086 bis E-088):**
+  - **Passive-Slot (E-087):** Holz-Eisen-Konsole in `CastleView` und `keep.ts` verankert den Passive-Slot sauber am Turm.
+  - **Lobby-Kacheln (E-086):** Die 3 nahtlosen ChatGPT-Zusatzkacheln wurden geprüft; die eingebauten 7-Stufen-Hüllen bleiben erhalten, damit der visuelle Fortschritt über alle sieben Burg-Stufen bestehen bleibt.
+- **Pipeline & Code:**
+  - `scripts/chatgpt/slice.py`, `boxes.ts`, `build.py` laufen unter Windows und Linux ohne `numpy` (reines Pillow), inkrementell gecacht, inkl. `hornet`-Spiegelung und `iceBlock`-Transparenz.
+  - `src/ui/html.ts` (`weaponUri`) nutzt `ASSET_OVERRIDES` (G-01).
+  - 15 Code-Befunde aus der Gesamtprüfung behoben und mit Regressionstests abgesichert (`docs/pruefung-gemini/BEFUNDE.md`).
+- **Doku & Screenshots:**
+  - `docs/GRAFIK-AUSTAUSCHEN.md` Abschnitt 7, `docs/grafik/PROMPTS.md`, `docs/ENTSCHEIDUNGEN.md`, `docs/grafik/BERICHT.md` auf aktuellem Stand.
+  - Kompletter Screenshot-Satz auf Laptop, iPhone 16 und OnePlus 8T in `docs/screenshots/chatgpt/`.
 
-## Bilder auf Tims Laptop
+## Was zum Veröffentlichen fehlt
 
-`Documents\Fondue\asset-inbox\chatgpt\sheets\`: `weapons-damage/slow/support/passive/gate.png`
-(fertig, gut). In ChatGPT (Chat "Create Sprite Sheet") lief zuletzt noch `weapons-gate-royal`
-(Gold-Version der Tor-Waffen); falls fertig: als `fondue-weapons-gate-royal.png` herunterladen.
-
-## Nächste Schritte
-
-1. Blätter nach `/tmp/inbox/sheets/` holen, `python3 scripts/chatgpt/build.py /tmp/inbox`
-   (dauert einige Minuten, `boxes.ts` misst 175 Waffenbilder; im Hintergrund laufen lassen).
-2. Ergebnis ansehen (Kontaktblatt der WebPs), Unit-Tests + `tests/e2e/painted-art.spec.ts`, Screenshots.
-3. Royal-Blätter für die anderen 4 Slots (Prompt "fully upgraded royal version" in PROMPTS.md
-   ergänzen), dann Lobby-Blätter, dann Requisiten. Reihenfolge der Objekte: siehe `manifest.py`.
-4. Doku: GRAFIK-AUSTAUSCHEN Abschnitt 7 + ENTSCHEIDUNGEN, PR-16-Text, Vorschau-Artefakt neu.
-
-Offen zu entscheiden: Wand/Boden/Decke der Lobby sind Kacheln, die wiederholt werden; gemalt
-nur mit nahtlosen Texturen sinnvoll (noch nicht angefangen).
+- Tim testet den Branch lokal (Laptop & iPhone im WLAN, Anleitung in `docs/grafik/BERICHT.md`).
+- Merge von Pull Request 16 nach `main` durch Tim oder Lenny (geht danach direkt über GitHub Pages live).
