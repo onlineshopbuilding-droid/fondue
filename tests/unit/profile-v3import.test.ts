@@ -8,7 +8,7 @@ import { CASTLE_TIER_FOR_SLOT } from '../../src/config/slotTiers';
 import { addGold } from '../../src/modes/progress';
 import {
   LocalProfileStore, MemoryProfileStore, PROFILE_KEY, PROFILE_VERSION, Profile, STORAGE_PREFIX, V3_IMPORT_KEY,
-  V3_PROFILE_KEY, exportCode, freshProfile, importCode, migrateV3ToV4,
+  V3_PROFILE_KEY, V4_IMPORT_KEY, V4_PROFILE_KEY, exportCode, freshProfile, importCode, migrateV3ToV4,
 } from '../../src/profile';
 
 /** A v0.3 profile as v0.3 stored it (profile version 1). */
@@ -153,7 +153,7 @@ describe('Profile.load: one-time import of the v0.3 save', () => {
     await Profile.load(store);
     for (const [key, value] of before) expect(store.entries.get(key)).toBe(value);
     for (const key of [...store.writes, ...store.removes]) expect(key.startsWith(STORAGE_PREFIX)).toBe(true);
-    for (const key of store.reads) expect(key.startsWith(STORAGE_PREFIX) || key === V3_PROFILE_KEY).toBe(true);
+    for (const key of store.reads) expect(key.startsWith(STORAGE_PREFIX) || key === V4_PROFILE_KEY || key === V3_PROFILE_KEY).toBe(true);
     expect(store.reads).not.toContain('fondue.profile');
   });
 
@@ -209,6 +209,22 @@ describe('Profile.load: one-time import of the v0.3 save', () => {
     const profile = await Profile.load(new MemoryProfileStore());
     expect(profile.data.wallet.gold).toBe(0);
     expect(profile.data.keep.castleTier).toBe(1);
+  });
+
+  it('prefers the v0.4 save over v0.3 when importing into v0.5 and leaves v0.4 untouched', async () => {
+    const v4 = { ...freshProfile(), name: 'TimV4', wallet: { cheese: 12, gold: 9876, crests: 3 } };
+    v4.keep.castleTier = 4;
+    const v4Text = JSON.stringify(v4);
+    const store = new RecordingStore({ ...OLD, [V4_PROFILE_KEY]: v4Text, 'fondue.v4.dev.decisions': '{"D4-01":{"choice":"a"}}' });
+    const profile = await Profile.load(store);
+    expect(profile.data.name).toBe('TimV4');
+    expect(profile.data.wallet.gold).toBe(9876);
+    expect(profile.data.keep.castleTier).toBe(4);
+    expect(JSON.parse(store.entries.get(V4_IMPORT_KEY)!).imported).toBe(true);
+    expect(store.entries.get(V4_PROFILE_KEY)).toBe(v4Text);
+    expect(store.entries.get('fondue.v4.dev.decisions')).toBe('{"D4-01":{"choice":"a"}}');
+    expect(store.entries.get(V3_PROFILE_KEY)).toBe(V3_TEXT);
+    for (const key of [...store.writes, ...store.removes]) expect(key.startsWith(STORAGE_PREFIX)).toBe(true);
   });
 });
 

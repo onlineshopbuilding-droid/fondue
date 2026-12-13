@@ -9,7 +9,7 @@ import { V3_PROFILE_KEY } from './fromV3';
 import { migrate, migrateV3ToV4 } from './migrations';
 import { asTier, isRecord, sanitizeProfile, sanitizeRating, sanitizeSettings } from './sanitize';
 import {
-  CLAIMED_RUNS_LIMIT, HAND_TIER_MAX, HAND_TIER_MIN, PROFILE_KEY, SCORES_LIMIT, V3_IMPORT_KEY,
+  CLAIMED_RUNS_LIMIT, HAND_TIER_MAX, HAND_TIER_MIN, PROFILE_KEY, SCORES_LIMIT, V4_IMPORT_KEY, V4_PROFILE_KEY,
   WEAPON_TIER_MAX, WEAPON_TIER_MIN, freshProfile, freshRating, freshWorld,
   type DevRating, type ProfileData, type ProfileSettings, type ScoreEntry, type WorldProgress,
 } from './schema';
@@ -75,26 +75,29 @@ export class Profile {
 
   /**
    * Reads the profile from the store. A damaged profile is set aside under its own key and replaced.
-   * Without a stored profile, the v0.3 save is imported once (read only, never changed or removed;
-   * V3_IMPORT_KEY remembers that the import was done), otherwise it starts fresh. The v0.2 save is
-   * never read. Never throws.
+   * Without a stored profile, the v0.4 save (or v0.3 save if none exists) is imported once (read only,
+   * never changed or removed; V4_IMPORT_KEY remembers that the import was done), otherwise it starts
+   * fresh. The v0.2 save is never read. Never throws.
    */
   static async load(store: ProfileStore): Promise<Profile> {
     const text = await readQuietly(store, PROFILE_KEY);
     const stored = text === null ? null : parseStored(text);
     if (stored) return new Profile(store, migrate(stored));
 
-    // The import runs only when there never was a v0.4 profile and it was not done before.
-    const importNow = text === null && (await readQuietly(store, V3_IMPORT_KEY)) === null;
-    const old = importNow ? await readQuietly(store, V3_PROFILE_KEY) : null;
-    const oldData = old === null ? null : parseStored(old);
-    const profile = new Profile(store, oldData ? migrateV3ToV4(oldData) : freshProfile());
+    // The import runs only when there never was a v0.5 profile and it was not done before.
+    const importNow = text === null && (await readQuietly(store, V4_IMPORT_KEY)) === null;
+    const oldV4 = importNow ? await readQuietly(store, V4_PROFILE_KEY) : null;
+    const oldV4Data = oldV4 === null ? null : parseStored(oldV4);
+    const oldV3 = importNow && oldV4Data === null ? await readQuietly(store, V3_PROFILE_KEY) : null;
+    const oldV3Data = oldV3 === null ? null : parseStored(oldV3);
+    const importedData = oldV4Data ? migrate(oldV4Data) : oldV3Data ? migrateV3ToV4(oldV3Data) : null;
+    const profile = new Profile(store, importedData ?? freshProfile());
     if (text !== null) await profile.setAside(text);
     profile.dirty = true;
     profile.saving = profile.saveNow();
     await profile.flush();
     // The mark comes after the profile, so a failed profile write leaves the import for the next start.
-    if (importNow && !profile.failed) await profile.markV3Imported(oldData !== null);
+    if (importNow && !profile.failed) await profile.markImported(importedData !== null);
     return profile;
   }
 
@@ -438,12 +441,12 @@ export class Profile {
     }
   }
 
-  /** Remembers that the v0.3 import was done, so a later start never imports again. */
-  private async markV3Imported(imported: boolean): Promise<void> {
+  /** Remembers that the one-time import was done, so a later start never imports again. */
+  private async markImported(imported: boolean): Promise<void> {
     try {
-      await this.store.write(V3_IMPORT_KEY, JSON.stringify({ imported, at: new Date().toISOString() }));
+      await this.store.write(V4_IMPORT_KEY, JSON.stringify({ imported, at: new Date().toISOString() }));
     } catch {
-      // Without the mark the import only runs again while no v0.4 profile is stored.
+      // Without the mark the import only runs again while no v0.5 profile is stored.
     }
   }
 

@@ -298,4 +298,8 @@ Bei den gemalten Burg-Stufen saß der Passive-Slot (`SLOTS[4]`, x = 136, y = 272
 ## E-088 – Vollständiger Einbau der ChatGPT-Serie (Waffen, Lobby-Objekte, Spiel-Requisiten) (KI-Entscheidung Gemini, 13.12.2026)
 Alle 19 Pflicht-Blätter (5 Basis-Waffen, 5 Royal-Waffen für Stufe 4–7, 9 Lobby-Blätter mit 59 Objekten, 5 Requisiten-Blätter inkl. Wellenbanner und Adlerkopf) wurden über `scripts/chatgpt/build.py` eingebaut (zusammen mit E-085: **285 WebP-Dateien, 6,92 MB** in `public/assets/chatgpt/`). Kleine technische Anpassungen dabei: `build.py` spiegelt `prop:hornet` horizontal (damit Hornissen wie in der Vorlage nach rechts fliegen) und setzt `prop:iceBlock` auf 72 % Deckkraft (damit eingefrorene Räuber durch das Eis erkennbar bleiben). Außerdem bedient `weaponUri()` in `src/ui/html.ts` jetzt `ASSET_OVERRIDES` (G-01), sodass auch Keep Shop und Level-Karte die gemalten Waffen zeigen.
 
+## E-089 – Veröffentlichung von v0.5 („Painted art“) und Einfrieren von v0.4 (Tim, 13.12.2026)
+Tim hat nach eigenem Test am iPhone am 13.12.2026 freigegeben, den Stand `grafik-chatgpt` direkt als **v0.5** („Painted art“) nach `main` (`/fondue/`) zu veröffentlichen. Nach der Versionsregel (E-072) wurde `v0.4` zuvor auf dem eingefrorenen Branch `v0.4` gesichert (`/fondue/v0.4/`), v0.5 nutzt den eigenen Speicher-Präfix `fondue.v5.` und übernimmt einen vorhandenen `fondue.v4.profile`-Stand (oder ersatzweise `fondue.v3.profile`) einmalig lesend, ohne ältere Speicherstände zu verändern.
+
+
 

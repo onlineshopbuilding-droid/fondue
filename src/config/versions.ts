@@ -21,7 +21,8 @@ export interface VersionEntry {
 export const SITE_ORIGIN = 'https://onlineshopbuilding-droid.github.io';
 
 export const VERSIONS: readonly VersionEntry[] = Object.freeze([
-  { version: GAME_VERSION, name: 'Castle tiers', path: '/fondue/', current: true },
+  { version: GAME_VERSION, name: 'Painted art', path: '/fondue/', current: true },
+  { version: '0.4', name: 'Castle tiers', path: '/fondue/v0.4/', current: false },
   { version: '0.3', name: 'The lasting castle', path: '/fondue/v0.3/', current: false },
   { version: '0.2', name: 'The big update', path: '/fondue/v0.2/', current: false },
   { version: '0.1', name: 'Classic', path: '/fondue/v0.1/', current: false },

@@ -11,18 +11,22 @@ import { TIER_MAX, TIER_MIN } from '../config/tiers';
 export const PROFILE_VERSION = 2;
 
 /**
- * Prefix of every storage key of v0.4, the only place of it. All builds on the site (/fondue/,
- * /fondue/next/, /fondue/vX.Y/) share one browser storage, so v0.4 never writes or removes a key outside
- * this prefix. It reads one key outside it, once: the v0.3 profile for the import (fromV3.ts).
+ * Prefix of every storage key of v0.5, the only place of it. All builds on the site (/fondue/,
+ * /fondue/next/, /fondue/vX.Y/) share one browser storage, so v0.5 never writes or removes a key outside
+ * this prefix. It reads older saves at most once for the one-time import (v0.4, or v0.3 if none).
  */
-export const STORAGE_PREFIX = 'fondue.v4.';
+export const STORAGE_PREFIX = 'fondue.v5.';
 /** Storage key of the profile. A damaged profile is set aside under `${PROFILE_KEY}.broken.<time>`. */
 export const PROFILE_KEY = `${STORAGE_PREFIX}profile`;
+/** Storage key of the v0.4 profile. Read once for the import; never written or removed. */
+export const V4_PROFILE_KEY = 'fondue.v4.profile';
 /**
- * Marks that the one-time import of the v0.3 save was done (with or without a v0.3 save). While it
- * exists, a missing v0.4 profile starts fresh instead of importing again.
+ * Marks that the one-time import of the previous version's save was done (with or without a save).
+ * While it exists, a missing v0.5 profile starts fresh instead of importing again.
  */
-export const V3_IMPORT_KEY = `${STORAGE_PREFIX}importedV3`;
+export const V4_IMPORT_KEY = `${STORAGE_PREFIX}importedV4`;
+/** Alias kept for older test imports; points to the active import marker under `STORAGE_PREFIX`. */
+export const V3_IMPORT_KEY = V4_IMPORT_KEY;
 
 export const WEAPON_TIER_MIN = TIER_MIN;
 export const WEAPON_TIER_MAX = TIER_MAX;

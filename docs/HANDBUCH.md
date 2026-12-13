@@ -375,19 +375,20 @@ Tim hat sie am 17.11.2026 festgelegt (E-072); kurz steht sie auch in `AGENTS.md`
 - **Versionen heißen** v0.1, v0.2, v0.3, v0.4 … v1.0, v1.1 und so weiter.
 - **Jede ältere Version bleibt dauerhaft spielbar** unter `/fondue/vX.Y/`, gebaut aus ihrem eingefrorenen Branch `vX.Y` (Tag `vX.Y`). Die Ausnahme ist v0.1: Ihr Branch heißt `classic`, ihre Tags `v0-alpha` und `v0.1`. Eingefrorene Branches und Tags werden nie verändert, verschoben oder gelöscht, und es gibt keinen Force-Push.
 - **Die neueste Version darf direkt nach `main`** und ist damit unter `/fondue/` live. Es braucht keine Freigabe von Tim oder Lenny. Die Pflichtprüfung `test` (`.github/workflows/ci.yml`: Typ-Check, Unit-Tests, Browser-Tests in sechs Teilen) muss grün sein, sonst ist kein Merge möglich. Vor dem Merge laufen trotzdem `npm test` und `npm run test:e2e`.
-- **Jede Version hat ihren eigenen Speicher-Schlüssel** (v0.2 `fondue.profile`, v0.3 `fondue.v3.*`, v0.4 `fondue.v4.*`), weil alle Adressen denselben Browser-Speicher teilen. Eine neue Version liest den Stand der Vorgängerversion einmal, rechnet ihn in ihr Format um und ändert oder löscht ihn nie.
-- **`/fondue/classic/`** zeigt dasselbe wie `/fondue/v0.1/` (alte Links). **`/fondue/next/`** ist die Testadresse der Version im Bau, gebaut aus ihrem Arbeitsbranch (heute `v0.4-dev`).
+- **Jede Version hat ihren eigenen Speicher-Schlüssel** (v0.2 `fondue.profile`, v0.3 `fondue.v3.*`, v0.4 `fondue.v4.*`, v0.5 `fondue.v5.*`), weil alle Adressen denselben Browser-Speicher teilen. Eine neue Version liest den Stand der Vorgängerversion einmal, rechnet ihn in ihr Format um und ändert oder löscht ihn nie.
+- **`/fondue/classic/`** zeigt dasselbe wie `/fondue/v0.1/` (alte Links). **`/fondue/next/`** ist die Testadresse der Version im Bau, gebaut aus ihrem Arbeitsbranch (heute `v0.5-dev`).
 
 | Adresse (`https://onlineshopbuilding-droid.github.io` + …) | Was |
 |---|---|
-| `/fondue/` | die neueste Version, gebaut aus `main` (bis zur Veröffentlichung von v0.4 noch v0.2) |
-| `/fondue/next/` und `/fondue/next/dev/` | v0.4 im Bau, gebaut aus `v0.4-dev`; die Entwickler-Übersicht dieses Stands |
+| `/fondue/` | die neueste Version, gebaut aus `main` (v0.5) |
+| `/fondue/next/` und `/fondue/next/dev/` | v0.5-Entwicklungsstand, gebaut aus `v0.5-dev`; die Entwickler-Übersicht dieses Stands |
+| `/fondue/v0.4/` | eingefrorenes v0.4 aus dem Branch `v0.4` (Tag `v0.4`) |
 | `/fondue/v0.3/` | eingefrorenes v0.3 aus dem Branch `v0.3` (Tag `v0.3`) |
 | `/fondue/v0.2/` | eingefrorenes v0.2 aus dem Branch `v0.2` (Tag `v0.2`) |
 | `/fondue/v0.1/` und `/fondue/classic/` | eingefrorenes v0.1 aus dem Branch `classic` (Tags `v0-alpha`, `v0.1`), zweimal gebaut mit je eigenem Basis-Pfad (E-032) |
 | `/fondue/dev/` | die Entwickler-Übersicht des Stands auf `main` |
 
-Ab v0.5 liegt v0.4 zusätzlich unter `/fondue/v0.4/`. Die Liste in der Tabelle steht im Spiel (Options, Reiter „Versions“) und in der Entwickler-Übersicht, beide aus `src/config/versions.ts`.
+Die Liste in der Tabelle steht im Spiel (Options, Reiter „Versions“) und in der Entwickler-Übersicht, beide aus `src/config/versions.ts`.
 
 `.github/workflows/deploy.yml` baut alle Stände in einen Ordner und stellt sie live, bei jedem Push auf `main` und auf Knopfdruck. Die Pages-Umgebung nimmt nur Läufe von `main` an. Nach einer Änderung an `v0.4-dev` oder einem eingefrorenen Branch den Deploy deshalb von Hand starten: `gh workflow run deploy.yml --ref main` (Actions, „Run workflow“, Branch `main`). Ist der Stand auf `v0.4-dev` kaputt, läuft die Auslieferung trotzdem durch: `/next/` zeigt dann eine kurze Seite „Next version build failed, see Actions“, und `/fondue/` ist davon nie betroffen. Zurückrollen von `/fondue/`: `main` per Pull Request auf den Stand des Tags bringen (kein Force-Push).
 

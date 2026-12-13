@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { defaultFlags } from '../../src/config/flags';
 import { TUNING_DEFAULT } from '../../src/config/tuning';
 import {
-  MemoryProfileStore, PROFILE_KEY, PROFILE_VERSION, Profile, STORAGE_PREFIX, V3_PROFILE_KEY,
+  MemoryProfileStore, PROFILE_KEY, PROFILE_VERSION, Profile, STORAGE_PREFIX, V3_PROFILE_KEY, V4_PROFILE_KEY,
   type ProfileStore, type ScoreEntry,
 } from '../../src/profile';
 import { addCrests, addGold } from '../../src/modes/progress';
@@ -151,11 +151,11 @@ class RecordingStore extends MemoryProfileStore {
 }
 
 describe('Profile: save data of earlier game versions', () => {
-  // v0.2, v0.3 and classic share one browser storage with v0.4. v0.4 only reads the v0.3 profile (import).
-  /** Every touched key is v0.4's own, apart from reading the v0.3 profile once. */
+  // v0.2, v0.3, v0.4 and classic share one browser storage with v0.5. v0.5 only reads v0.4/v0.3 (import).
+  /** Every touched key is v0.5's own, apart from reading the previous save once. */
   const ownOrV3Read = (store: RecordingStore) => {
     for (const key of [...store.writes, ...store.removes]) expect(key.startsWith(STORAGE_PREFIX)).toBe(true);
-    for (const key of store.reads) expect(key.startsWith(STORAGE_PREFIX) || key === V3_PROFILE_KEY).toBe(true);
+    for (const key of store.reads) expect(key.startsWith(STORAGE_PREFIX) || key === V4_PROFILE_KEY || key === V3_PROFILE_KEY).toBe(true);
   };
   const OLD_PROFILE = JSON.stringify({ version: 1, name: 'Tim', stars: 120, unlockedWeapons: ['crossbow'], handTier: 3 });
   const OLD: Record<string, string> = {
