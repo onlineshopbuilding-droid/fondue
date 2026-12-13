@@ -175,6 +175,15 @@ describe('campaign mode: reward', () => {
     expect(CAMPAIGN.reward(r, setup.rules, p, 'solo').nextLevel).toBeNull();
     expect(CAMPAIGN.next()).toEqual({ to: 'lobby' });
   });
+
+  it('a developer campaign run does not wipe a saved interrupted campaign run (G-10)', async () => {
+    const p = await newProfile();
+    const real = CAMPAIGN.buildRun(p, { world: W, level: 1 }, env());
+    p.setPendingRun({ v: 2, rules: real.rules, seed: real.seed, start: { ...real.start, wave: 2 } });
+    const dev = CAMPAIGN.buildRun(p, { world: W, level: 1, wave: 2 }, { ...env(), devRun: true });
+    CAMPAIGN.reward(result(dev.rules, false, { devRun: true }), dev.rules, p, 'solo');
+    expect(p.data.pendingRun).not.toBeNull();
+  });
 });
 
 describe('endless mode', () => {

@@ -97,6 +97,7 @@ export class HostSession implements Session {
     if (this.sim.s.paused && this.sim.s.meta.pausedBy === 'Connection lost') {
       this.sim.s.paused = false;
       this.sim.s.meta.pausedBy = null;
+      this.sim.ctx.waves.dropReleasedDuringPause();
     }
     link.onMessage = (m) => { if (this.link === link) this.onNet(m); };
     link.onClose = () => { if (this.link === link) this.onLinkLost(); };
@@ -115,6 +116,7 @@ export class HostSession implements Session {
   continueAlone() {
     this.sim.s.paused = false;
     this.sim.s.meta.pausedBy = null;
+    this.sim.ctx.waves.dropReleasedDuringPause();
     this.sim.s.meta.rev++;
     this.linkLost = false;
   }
@@ -294,6 +296,9 @@ export class GuestSession implements Session {
         this.buffer = [];
         this.playout.reset();
         this.curMeta = null;
+        this.events = [];
+        this.helperUntil = 0;
+        this.down = [false, false];
         this.preds = [null, null];
         this.thrown = [];
         this.latest = null;

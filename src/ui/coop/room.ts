@@ -219,7 +219,9 @@ export class CoopRoom {
     this.closeRoom();
     this.joinLink = null;
     this.guestName = '';
+    this.guestCastle = 0;
     this.roomNames = [];
+    this.roomCastles = [];
     this.joined = false;
   }
 
@@ -253,6 +255,7 @@ export class CoopRoom {
     this.lobbyLink?.close();
     this.lobbyLink = null;
     this.guestName = '';
+    this.guestCastle = 0;
     this.room?.close();
     this.room = null;
     void this.openRoom();

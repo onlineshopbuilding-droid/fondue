@@ -116,7 +116,7 @@ export class CampaignMode implements GameMode {
   reward(result: RunResult, rules: RunRules, profile: Profile, role: Role): Reward {
     const world = rules.world;
     const level = levelOf(world, rules.level ?? 0);
-    if (role !== 'guest') profile.clearPendingRun();
+    if (role !== 'guest' && !result.devRun) profile.clearPendingRun();
     if (!level || result.devRun || !profile.claimRun(result.runId)) return noReward();
     const paid = payRun(profile, result);
     const base = { ...noReward(), counted: true, story: result.won ? level.story : '', ...paid };
