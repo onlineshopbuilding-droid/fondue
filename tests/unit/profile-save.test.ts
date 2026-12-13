@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addGold } from '../../src/modes/progress';
 import {
-  LocalProfileStore, MemoryProfileStore, PROFILE_KEY, Profile, SAVE_DELAY_MS, SAVE_FAILED_NOTICE, STORAGE_PREFIX, V3_PROFILE_KEY,
+  LocalProfileStore, MemoryProfileStore, PROFILE_KEY, Profile, SAVE_DELAY_MS, SAVE_FAILED_NOTICE, STORAGE_PREFIX, V3_PROFILE_KEY, V4_PROFILE_KEY,
 } from '../../src/profile';
 
 /** A fake localStorage that can be made full; it records every key that is touched. */
@@ -116,8 +116,8 @@ describe('the old save of v0.2 (fondue.profile)', () => {
     expect(ls.memory.get('fondue.profile')).toBe(sentinel);
     expect(ls.memory.get('fondue.settings.v1')).toBe('{"muted":true}');
     expect(ls.memory.get('fondue.scores.v1')).toBe('[]');
-    // v0.4 writes only its own keys; outside them it only reads the v0.3 profile for the import.
+    // v0.5 writes only its own keys; outside them it only reads the v0.4/v0.3 profile for the import.
     for (const key of ls.changed) expect(key.startsWith(STORAGE_PREFIX)).toBe(true);
-    for (const key of ls.touched) expect(key.startsWith(STORAGE_PREFIX) || key === V3_PROFILE_KEY).toBe(true);
+    for (const key of ls.touched) expect(key.startsWith(STORAGE_PREFIX) || key === V4_PROFILE_KEY || key === V3_PROFILE_KEY).toBe(true);
   });
 });

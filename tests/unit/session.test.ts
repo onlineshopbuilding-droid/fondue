@@ -196,4 +196,37 @@ describe('host and guest sessions', () => {
     expect(guest.connection()).toBe('connected');
     vi.useRealTimers();
   });
+
+  it('guest restart clears queued events, Helping Hand window, and held-finger state (G-06)', () => {
+    const { host, guest, p, tick } = setup();
+    toBattle(tick, host);
+    // Queue a delayed event and set guest helper/second-hand state before restart.
+    p.b.onMessage({ k: 'ev', l: [{ e: 'extraHand', seconds: 8 }] });
+    vi.advanceTimersByTime(500);
+    guest.drainEvents();
+    expect(guest.secondHandReady()).toBe(true);
+    p.b.onMessage({ k: 'ev', l: [{ e: 'crest', x: 500, y: 500, amount: 1 }] });
+    guest.localPress(500, 500, 1);
+    p.b.onMessage({ k: 'start' });
+    vi.advanceTimersByTime(500);
+    expect(guest.drainEvents()).toEqual([]);
+    expect(guest.secondHandReady()).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it('continuing alone drops a raider whose finger was lifted during disconnect pause (G-07)', () => {
+    const { host, tick } = setup();
+    toBattle(tick, host);
+    const e = host.sim.spawnEnemy('grunt', 650);
+    host.localPress(e.x, e.y - 30);
+    expect(e.st).toBe('held');
+    (host as unknown as { onLinkLost(): void }).onLinkLost();
+    expect(host.sim.s.paused).toBe(true);
+    // Host releases finger while paused.
+    host.localRelease(0, 0);
+    host.continueAlone();
+    expect(host.sim.s.paused).toBe(false);
+    expect(e.st).not.toBe('held');
+    vi.useRealTimers();
+  });
 });

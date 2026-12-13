@@ -12,13 +12,15 @@ const HOP_UP = 420;
 export class PushBehaviour implements WeaponBehaviour<PushTier> {
   fire(ctx: SimContext, tier: PushTier, shot: Shot): boolean {
     const edge = WORLD.gateX + tier.reach;
-    const hit = allTargets(ctx).filter((e) => e.x <= edge && e.type !== 'siegeCart' && e.type !== 'yeti' && !e.big);
+    const hit = allTargets(ctx).filter((e) => {
+      if (e.x > edge || e.type === 'siegeCart' || e.type === 'yeti' || e.big) return false;
+      if (e.st === 'float' && !tier.hitsAir) return false;
+      return e.st !== 'frozen' && e.st !== 'air';
+    });
     if (hit.length === 0) return false;
     ctx.emit({ e: 'hornBlast', reach: tier.reach });
     for (const e of hit) {
       const flying = e.st === 'float';
-      if (flying && !tier.hitsAir) continue;
-      if (e.st === 'frozen' || e.st === 'air') continue;
       ctx.combat.hurt(e, tier.damage, 'shock', shot.p);
       if (e.dead) continue;
       if (flying) {

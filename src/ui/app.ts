@@ -441,6 +441,7 @@ export class App implements ScreenContext, CoopRoomHost {
     const level = levelOf(p.rules.world, p.rules.level ?? 0);
     if (p.rules.mode !== CAMPAIGN.id || !level || p.rules.lastWave !== level.waves.length) return null;
     if (typeof p.start.wave !== 'number' || p.start.wave < 1 || p.start.wave > level.waves.length) return null;
+    if (!p.start.loadout || !Array.isArray(p.start.loadout.slotWeapon) || !p.start.stats || !Array.isArray(p.start.seenTypes)) return null;
     return p as PendingRun;
   }
 

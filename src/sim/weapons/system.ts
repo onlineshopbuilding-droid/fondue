@@ -86,7 +86,14 @@ export class WeaponSystem {
     if (s.goldRushT > 0) s.goldRushT = Math.max(0, s.goldRushT - DT);
     if (s.beaconT > 0) s.beaconT = Math.max(0, s.beaconT - DT);
     if (s.airStopT > 0) s.airStopT = Math.max(0, s.airStopT - DT);
-    for (let p = 0; p < s.extraHandT.length; p++) if (s.extraHandT[p] > 0) s.extraHandT[p] = Math.max(0, s.extraHandT[p] - DT);
+    let expiredHand = false;
+    for (let p = 0; p < s.extraHandT.length; p++) {
+      if (s.extraHandT[p] > 0) {
+        s.extraHandT[p] = Math.max(0, s.extraHandT[p] - DT);
+        if (s.extraHandT[p] === 0) expiredHand = true;
+      }
+    }
+    if (expiredHand) this.ctx.hands.expireSecondHands();
     if (s.gripT > 0) {
       s.gripT = Math.max(0, s.gripT - DT);
       if (s.gripT === 0) { s.gripStrength = 1; s.gripLethal = 1; }

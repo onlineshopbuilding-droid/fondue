@@ -715,6 +715,40 @@ describe('regressions from the third playtest', () => {
     expect(blastOn(false)).toBe(false);
     expect(blastOn(true)).toBe(true);
   });
+
+  it('a balloonist returns to floating after a soft landing and stun (G-02)', () => {
+    const sim = battleSim();
+    const b = place(sim, 'balloonist', 600);
+    b.st = 'stun';
+    b.t = 0.05;
+    b.y = sim.ctx.groundOf(b);
+    runFor(sim, 0.2);
+    expect(b.st).toBe('float');
+    expect(b.y).toBeLessThan(sim.ctx.groundOf(b) - 20);
+  });
+
+  it('freezing clears hand grabs and ignores hooked or fleeing raiders; stun does not inherit pogo rest time (G-03)', () => {
+    const sim = battleSim();
+    const g = place(sim, 'grunt', 650);
+    grabAt(sim, 0, g);
+    expect(sim.s.hands[0].holding).toBe(g.id);
+    sim.ctx.combat.freeze(g, 0, 2);
+    expect(g.st).toBe('frozen');
+    expect(g.heldBy).toEqual([]);
+    expect(sim.s.hands[0].holding).toBe(-1);
+
+    const hooked = place(sim, 'grunt', 720);
+    hooked.st = 'hooked';
+    sim.ctx.combat.freeze(hooked, 0, 2);
+    expect(hooked.st).toBe('hooked');
+
+    const pogo = place(sim, 'pogo', 500);
+    pogo.st = 'hop';
+    pogo.t = 3; // long rest timer on hop state
+    sim.ctx.combat.stun(pogo, 0.4);
+    expect(pogo.st).toBe('stun');
+    expect(pogo.t).toBeCloseTo(0.4, 5);
+  });
 });
 
 describe('disconnect handling', () => {

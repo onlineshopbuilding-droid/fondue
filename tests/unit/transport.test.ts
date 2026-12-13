@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NetMessage } from '../../src/net/protocol';
+import { relayTransport } from '../../src/net/relay';
 import { withLatency, type Transport } from '../../src/net/transport';
 
 /** A clock whose timers truncate their delay to whole milliseconds, as browsers do. */
@@ -93,5 +94,60 @@ describe('withLatency keeps a reliable channel in order', () => {
     expect(() => clock.advanceTo(100)).toThrow('boom');
     clock.advanceTo(200);
     expect(sent.map((m) => (m as { t: number }).t)).toEqual([2]);
+  });
+});
+
+describe('relayTransport edge cases (G-08)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('closing a stale guest link does not close a reconnected guest link, and malformed JSON is ignored', async () => {
+    class FakeWS {
+      static OPEN = 1;
+      readyState = 1;
+      onopen: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      onclose: (() => void) | null = null;
+      onmessage: ((ev: { data: string }) => void) | null = null;
+      send = vi.fn();
+      close = vi.fn();
+      constructor(public url: string) { queueMicrotask(() => this.onopen?.()); }
+    }
+    const sockets: FakeWS[] = [];
+    vi.stubGlobal('WebSocket', class extends FakeWS {
+      constructor(url: string) { super(url); sockets.push(this); }
+    });
+    const links: Transport[] = [];
+    await relayTransport('ws://example.test').host('ABCD', (l) => links.push(l), () => {});
+    const ws = sockets[0];
+    // Malformed message must not throw.
+    expect(() => ws.onmessage?.({ data: '{bad json' })).not.toThrow();
+    // Guest 1 connects, then guest 2 reconnects.
+    ws.onmessage?.({ data: JSON.stringify({ sys: 'guest' }) });
+    ws.onmessage?.({ data: JSON.stringify({ sys: 'guest' }) });
+    expect(links).toHaveLength(2);
+    const secondClosed = vi.fn();
+    links[1].onClose = secondClosed;
+    // Closing the old guest link must not trigger close on the newer one.
+    links[0].close();
+    expect(secondClosed).not.toHaveBeenCalled();
+  });
+
+  it('join rejects immediately if the relay socket closes before ready', async () => {
+    class FakeWS {
+      static OPEN = 1;
+      readyState = 1;
+      onopen: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      onclose: (() => void) | null = null;
+      onmessage: ((ev: { data: string }) => void) | null = null;
+      send = vi.fn();
+      close = vi.fn();
+      constructor(public url: string) { queueMicrotask(() => this.onclose?.()); }
+    }
+    vi.stubGlobal('WebSocket', FakeWS);
+    await expect(relayTransport('ws://example.test').join('ABCD')).rejects.toThrow(/closed/i);
   });
 });

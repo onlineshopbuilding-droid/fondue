@@ -145,7 +145,14 @@ export const waitPhase = (page: Page, phases: string | string[], timeoutMs = GAM
   return waitFor(() => gameState(page), (s) => !!s && want.includes(s.phase), timeoutMs);
 };
 
-export const waitScreen = (page: Page, screen: string, timeoutMs = GAME_WAIT) => waitFor(() => screenOf(page), (s) => s === screen, timeoutMs);
+export async function waitScreen(page: Page, screen: string, timeoutMs = GAME_WAIT) {
+  await waitFor(() => screenOf(page), (s) => s === screen, timeoutMs);
+  // Let the 180 ms panel pop-in scale animation (0.94 -> 1) settle so size checks see final layout.
+  await page.evaluate(async () => {
+    const el = document.querySelector('#ui .overlay .panel.enter') as HTMLElement | null;
+    if (el?.getAnimations) await Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {})));
+  });
+}
 
 /** Taps away the "New enemy" windows a fresh profile sees in its first waves. */
 export async function closePopups(page: Page) {

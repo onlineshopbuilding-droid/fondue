@@ -45,7 +45,7 @@ for (const d of DEVICES) {
     await expect(page.locator('.panel.options h2')).toHaveText('Options');
     await expect(page.locator('#optVersion')).toHaveText(`v${GAME_VERSION}`);
     await expect(page.locator('#optVersion')).toBeVisible();
-    expect(GAME_VERSION).toBe('0.4');
+    expect(GAME_VERSION).toBe('0.5');
 
     // The tabs, in this order, Settings open first.
     const tabs = page.locator('.opt-tabs [data-a="optTab"]');
@@ -98,7 +98,7 @@ for (const d of DEVICES) {
           expect(links.map((l) => l.href)).toEqual(VERSIONS.map((v) => versionUrl(v)));
           expect(links[0].text).toContain(`v${GAME_VERSION}`);
           expect(links[0].text).toContain('this one');
-          expect(links.map((l) => l.text.split(' ')[0])).toEqual(['v0.4', 'v0.3', 'v0.2', 'v0.1']);
+          expect(links.map((l) => l.text.split(' ')[0])).toEqual(['v0.5', 'v0.4', 'v0.3', 'v0.2', 'v0.1']);
           await checkTargets(page, '#versionList a');
           await page.screenshot({ path: `docs/screenshots/v0.4/options-versions-${d.name}.png` });
           break;

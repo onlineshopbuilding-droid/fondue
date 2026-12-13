@@ -7,9 +7,10 @@ import type { Landscape } from '../config/waves';
 import type { ViewState } from '../net/snapshot';
 import { slotAt } from '../sim/slots';
 import type { Meta } from '../sim/types';
-import { keepStagesReady, propKey, TEX_SCALE, wantKeepStages, wantWeaponTiers, weaponKey, weaponTiersReady } from './textures';
+import { fromImage, keepStagesReady, propKey, TEX_SCALE, wantKeepStages, wantWeaponTiers, weaponKey, weaponTiersReady } from './textures';
 import type { GameView } from './viewport';
 import { castleArtIndex, clampCastleTier } from '../art/castle/tiers';
+import { KEEP_BUILT_IN, KEEP_IMAGE } from '../art/castle/keepImage';
 
 const FINGER_CSS = 27;
 const RING_RADIUS = 40;
@@ -71,6 +72,17 @@ const shade = (tint: number, k: number) => {
   return Phaser.Display.Color.GetColor(Math.round(c.red * k), Math.round(c.green * k), Math.round(c.blue * k));
 };
 
+/** Multiplies a base 0xRRGGBB colour by a Phaser light tint (0xffffff = unchanged). */
+const mulTint = (base: number, tint: number) => {
+  const a = Phaser.Display.Color.IntegerToColor(base);
+  const b = Phaser.Display.Color.IntegerToColor(tint);
+  return Phaser.Display.Color.GetColor(
+    Math.round((a.red * b.red) / 255),
+    Math.round((a.green * b.green) / 255),
+    Math.round((a.blue * b.blue) / 255),
+  );
+};
+
 /** The keep as one thing: body per build stage, gate, shadow, foot dressing and the weapons in its five slots. */
 export class CastleView {
   private shadow: Phaser.GameObjects.Image;
@@ -82,6 +94,7 @@ export class CastleView {
   private cracks: Phaser.GameObjects.Image;
   private foot: Phaser.GameObjects.Image;
   private ring: Phaser.GameObjects.Graphics;
+  private passiveBracket: Phaser.GameObjects.Graphics;
   private thornGfx: Phaser.GameObjects.Graphics;
   private beaconGlow: Phaser.GameObjects.Image;
   private mounts: Mount[] = [];
@@ -90,6 +103,9 @@ export class CastleView {
   private thornReach = 0;
   private view!: GameView;
   private tierName = '';
+  private bracketKey = '';
+  /** The shown keep stage is an image file with its own door (KEEP_IMAGE). */
+  private imageKeep = false;
   /** Dev and test hook: shows this castle tier (1 to 7) whatever the run has bought; null = the run's own. */
   previewTier: number | null = null;
 
@@ -107,6 +123,8 @@ export class CastleView {
     this.foot = scene.add.image(-40, 690, propKey('foot_meadow')).setOrigin(0, 1).setScale(1 / TEX_SCALE).setDepth(36);
     // Above the foreground, so that the wheel's ring is never cut off by the bank.
     this.ring = scene.add.graphics().setDepth(37);
+    // Wooden corbel balcony supporting the passive slot on painted keeps (decision E-087).
+    this.passiveBracket = scene.add.graphics().setDepth(12.2);
     this.beaconGlow = scene.add.image(0, 0, 'fx:skyglow').setDepth(12.4).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff9a40).setVisible(false);
     for (let slot = 0; slot < SLOT_COUNT; slot++) {
       const { x, y } = SLOTS[slot];
@@ -168,17 +186,22 @@ export class CastleView {
       this.tierName = name;
       this.keep.setTexture(propKey(`keep${tier}`));
       this.glow.setTexture(propKey(`keepGlow${tier}`));
+      // Window light and snow caps are drawn for the built-in keep; on a picture they would float beside it.
+      this.imageKeep = fromImage(propKey(`keep${tier}`));
+      const k = this.imageKeep ? KEEP_IMAGE : KEEP_BUILT_IN;
+      this.keep.setPosition(k.x, k.footY).setScale(k.scale / TEX_SCALE, k.scaleY / TEX_SCALE);
       this.foot.setTexture(propKey(`foot_${land}`));
       this.ground.setTexture(propKey(`keepGround_${land}`));
       const weather = land === 'snowpine' ? `keepWeather_snowpine_${tier}` : land === 'meadow' ? null : `keepWeather_${land}`;
-      this.weather.setVisible(weather !== null);
+      this.weather.setVisible(weather !== null && !this.imageKeep);
       if (weather) this.weather.setTexture(propKey(weather));
     }
-    this.keep.setTint(tint);
+    // A painted door has no picture of its own to flash, so the whole keep blushes briefly when hit.
+    this.keep.setTint(this.imageKeep && this.gateFlash > 0.5 ? 0xffc4b4 : tint);
     this.weather.setTint(tint);
     this.ground.setTint(tint);
     this.foot.setTint(tint);
-    this.glow.setAlpha(Math.min(1, night * 1.6));
+    this.glow.setAlpha(this.imageKeep ? 0 : Math.min(1, night * 1.6));
     const low = Math.min(1, night * 2);
     this.shadow.setScale((1 + low * SHADOW_STRETCH) / TEX_SCALE, 1 / TEX_SCALE).setAlpha(1 - night * 0.6);
 
@@ -191,10 +214,13 @@ export class CastleView {
     this.gateFlash = Math.max(0, this.gateFlash - 0.12);
     const off = this.gateFlash * 3 * (Math.random() - 0.5);
     this.gate.x = WORLD.gateX - 74 + off;
-    this.cracks.x = this.gate.x;
+    this.gate.setVisible(!this.imageKeep);
+    this.cracks.x = this.imageKeep ? KEEP_IMAGE.cracksX + off : this.gate.x;
+    this.cracks.y = this.imageKeep ? KEEP_IMAGE.cracksY : 620;
     this.gate.setTint(this.gateFlash > 0.5 ? 0xffb0a0 : tint);
 
     this.ring.clear();
+    this.updatePassiveBracket(meta, tint);
     for (const m of this.mounts) this.updateMount(m, view, meta, tint, dt, time);
     this.updateThorns(meta, dt);
     this.updateBeacon(view, meta, time);
@@ -249,6 +275,45 @@ export class CastleView {
       g.strokeCircle(x, y, RING_RADIUS);
     }
     this.drawTier(owned, x, y);
+  }
+
+  /** Draws a timber-and-iron bracket under the passive slot so it sits firmly on painted keeps. */
+  private updatePassiveBracket(meta: Meta, tint: number) {
+    const show = this.imageKeep && this.weaponIn(4, meta) !== null;
+    const key = show ? `${tint}` : '';
+    if (key === this.bracketKey) return;
+    this.bracketKey = key;
+    const g = this.passiveBracket;
+    g.clear();
+    if (!show) return;
+    const ink = mulTint(0x2b2118, tint);
+    const woodDark = mulTint(0x5c391f, tint);
+    const wood = mulTint(0x8c5b34, tint);
+    const woodLight = mulTint(0xb87e4b, tint);
+    const iron = mulTint(0x636c76, tint);
+    const rivet = mulTint(0xc8d0d8, tint);
+    const { x, y } = SLOTS[4];
+    const deckY = y + 32;
+    const left = x - 62;
+    const right = x + 36;
+    // Diagonal timber strut anchored into the main tower wall.
+    g.lineStyle(13, ink, 1).lineBetween(left + 6, deckY + 42, right - 18, deckY + 6);
+    g.lineStyle(7, woodDark, 1).lineBetween(left + 6, deckY + 42, right - 18, deckY + 6);
+    g.lineStyle(2.5, wood, 1).lineBetween(left + 6, deckY + 40, right - 19, deckY + 4);
+    // Wall cleat bolted to the tower edge.
+    g.fillStyle(ink, 1).fillRoundedRect(left - 2, deckY, 15, 49, 4);
+    g.fillStyle(woodDark, 1).fillRoundedRect(left + 1, deckY + 3, 9, 43, 2);
+    // Horizontal plank deck supporting the weapon base.
+    g.fillStyle(ink, 1).fillRoundedRect(left - 2, deckY - 2, right - left + 4, 15, 5);
+    g.fillStyle(woodDark, 1).fillRoundedRect(left + 1, deckY + 1, right - left - 2, 9, 3);
+    g.fillStyle(wood, 1).fillRoundedRect(left + 1, deckY + 1, right - left - 2, 6, 2);
+    g.fillStyle(woodLight, 1).fillRoundedRect(left + 3, deckY + 1.5, right - left - 6, 2.5, 1);
+    // Iron end straps with rivets.
+    for (const bx of [left + 16, right - 14]) {
+      g.fillStyle(ink, 1).fillRect(bx - 1, deckY - 2, 10, 15);
+      g.fillStyle(iron, 1).fillRect(bx + 1, deckY, 6, 11);
+      g.fillStyle(rivet, 1).fillCircle(bx + 4, deckY + 5.5, 1.6);
+    }
   }
 
   /** Tier pips, so that the tier can be read on the keep at a glance. */

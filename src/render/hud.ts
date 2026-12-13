@@ -324,4 +324,16 @@ export class Hud {
     s.fillStyle(0xfff1b8, 0.9);
     s.fillCircle(x - 3, 45, 2.2);
   }
+
+  /** Clears run-specific counters and rings before a fresh game starts. */
+  reset() {
+    this.shown = 0;
+    this.bump = 0;
+    this.rushMax = 0;
+    this.drawnFrac = -1;
+    this.waveLine = '';
+    this.rush.clear();
+    this.gold.setText('0').setScale(1);
+    this.crests.setText('0');
+  }
 }

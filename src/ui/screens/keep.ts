@@ -15,7 +15,8 @@ import {
   buy, castleTierBuyableAt, equip, levelsReached, quote, slotCastleTier, slotIntro, slotOpen, slotRole, unlockLevelOf,
   weaponsForRole, type Price, type Quote, type Target,
 } from '../../modes';
-import { BACK_BUTTON, esc, pipsHtml, propUri, weaponUri } from '../html';
+import { BACK_BUTTON, esc, pipsHtml, propImage, propUri, weaponUri } from '../html';
+import { KEEP_IMAGE } from '../../art/castle/keepImage';
 import { finishFirstUpgrade, firstUpgradeDue, markIntroSeen, pendingIntros } from '../../modes/tutorial';
 import { CASTLE_BUILD, FIRST_UPGRADE } from '../../config/tutorial';
 import { CASTLE_BUILT_LINES, FIRST_UPGRADE_LINES } from '../../config/worlds/fondue/story';
@@ -138,6 +139,40 @@ function image(name: string, x: number, y: number, origin: 'bottomLeft' | 'centr
   return `<image href="${uri}" x="${left}" y="${top}" width="${w}" height="${h}"/>`;
 }
 
+/**
+ * The keep stage with its gate. A painted stage (an image file) has its own door and is placed like
+ * the keep in the fight (KEEP_IMAGE); the built-in drawing gets the separate gate picture.
+ */
+function keepStage(stage: number): string {
+  if (!propImage(`keep${stage}`)) return image(`keep${stage}`, -40, 640, 'bottomLeft') + image(`gate${stage}`, 111, 620, 'bottomLeft');
+  const a = PROPS[`keep${stage}`];
+  const w = a.w * KEEP_IMAGE.scale;
+  const h = a.h * KEEP_IMAGE.scaleY;
+  return `<image href="${propUri(`keep${stage}`)}" x="${KEEP_IMAGE.x}" y="${KEEP_IMAGE.footY - h}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
+}
+
+function passiveBracketSvg(stage: number): string {
+  if (!propImage(`keep${stage}`)) return '';
+  const { x, y } = SLOTS[4];
+  const deckY = y + 32;
+  const left = x - 62;
+  const right = x + 36;
+  const w = right - left;
+  return `<g class="passive-bracket">
+    <line x1="${left + 6}" y1="${deckY + 42}" x2="${right - 18}" y2="${deckY + 6}" stroke="#2b2118" stroke-width="13" stroke-linecap="round"/>
+    <line x1="${left + 6}" y1="${deckY + 42}" x2="${right - 18}" y2="${deckY + 6}" stroke="#5c391f" stroke-width="7" stroke-linecap="round"/>
+    <line x1="${left + 6}" y1="${deckY + 40}" x2="${right - 19}" y2="${deckY + 4}" stroke="#8c5b34" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="${left - 2}" y="${deckY}" width="15" height="49" rx="4" fill="#2b2118"/>
+    <rect x="${left + 1}" y="${deckY + 3}" width="9" height="43" rx="2" fill="#5c391f"/>
+    <rect x="${left - 2}" y="${deckY - 2}" width="${w + 4}" height="15" rx="5" fill="#2b2118"/>
+    <rect x="${left + 1}" y="${deckY + 1}" width="${w - 2}" height="9" rx="3" fill="#5c391f"/>
+    <rect x="${left + 1}" y="${deckY + 1}" width="${w - 2}" height="6" rx="2" fill="#8c5b34"/>
+    <rect x="${left + 3}" y="${deckY + 1.5}" width="${w - 6}" height="2.5" rx="1" fill="#b87e4b"/>
+    <rect x="${left + 15}" y="${deckY - 2}" width="10" height="15" fill="#2b2118"/><rect x="${left + 17}" y="${deckY}" width="6" height="11" fill="#636c76"/><circle cx="${left + 20}" cy="${deckY + 5.5}" r="1.6" fill="#c8d0d8"/>
+    <rect x="${right - 15}" y="${deckY - 2}" width="10" height="15" fill="#2b2118"/><rect x="${right - 13}" y="${deckY}" width="6" height="11" fill="#636c76"/><circle cx="${right - 10}" cy="${deckY + 5.5}" r="1.6" fill="#c8d0d8"/>
+  </g>`;
+}
+
 function keepPicture(ctx: ScreenContext): string {
   const p = ctx.profile;
   const k = p.data.keep;
@@ -158,8 +193,8 @@ function keepPicture(ctx: ScreenContext): string {
       <rect x="${VIEW.x}" y="628" width="${VIEW.w}" height="70" fill="#7c9a4a"/>
       <path d="M185 628 L${VIEW.x + VIEW.w} 620 L${VIEW.x + VIEW.w} 660 L185 666 Z" fill="#c9a46a" opacity="0.8"/>
       ${image('keepGround_meadow', -40, 670, 'bottomLeft')}
-      ${image(`keep${stage}`, -40, 640, 'bottomLeft')}
-      ${image(`gate${stage}`, 111, 620, 'bottomLeft')}
+      ${keepStage(stage)}
+      ${passiveBracketSvg(stage)}
       ${weapons}${side}
     </svg>`;
 }
@@ -429,6 +464,15 @@ export const keepScreen: Screen = {
   onShow(ctx) {
     ctx.query<HTMLElement>('#shopSide')?.scrollTo({ top: 0 });
     preloadKing();
+  },
+  onHide() {
+    guideStarted = false;
+    guidePraise = false;
+    castleNews = [];
+    freshSlots = [];
+    building = 0;
+    clearTimeout(buildTimer);
+    buildTimer = undefined;
   },
   onAction(action, el, ctx) {
     const p = ctx.profile;

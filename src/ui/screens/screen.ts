@@ -32,6 +32,8 @@ export class ScreenManager {
   private pressed = false;
   /** A redraw asked for during a press; it happens once the press is over. */
   private pending: { arg?: string } | null = null;
+  /** Release listener bound to window while an overlay exists. */
+  private releaseListener: (() => void) | null = null;
 
   /** The overlay is inserted before `anchor`, so toasts stay on top of it. */
   constructor(private root: HTMLElement, private anchor: HTMLElement, screens: readonly Screen[], private ctx: ScreenContext) {
@@ -56,14 +58,25 @@ export class ScreenManager {
     this.currentId = id;
     const screen = this.byId.get(id);
     if (!screen) {
-      this.overlay?.remove();
-      this.overlay = null;
+      this.destroyOverlay();
       return;
     }
     const html = screen.render(this.ctx, arg);
     const overlay = this.overlay ?? this.createOverlay();
     this.redraw(overlay, html, samePage);
     if (!samePage) screen.onShow?.(this.ctx);
+  }
+
+  private destroyOverlay() {
+    if (this.releaseListener) {
+      window.removeEventListener('pointerup', this.releaseListener);
+      window.removeEventListener('pointercancel', this.releaseListener);
+      this.releaseListener = null;
+    }
+    this.pressed = false;
+    this.pending = null;
+    this.overlay?.remove();
+    this.overlay = null;
   }
 
   private createOverlay(): HTMLDivElement {
@@ -81,6 +94,7 @@ export class ScreenManager {
         if (p && !this.pressed && this.overlay === overlay) this.show(this.currentId, p.arg);
       }, 0);
     };
+    this.releaseListener = released;
     window.addEventListener('pointerup', released);
     window.addEventListener('pointercancel', released);
     this.root.insertBefore(overlay, this.anchor);
@@ -132,7 +146,12 @@ export class ScreenManager {
     }
     if (focusId) {
       const el = overlay.querySelector<HTMLInputElement>(`#${focusId}`);
-      if (el) { el.focus(); if (caret !== null) el.setSelectionRange(caret, caret); }
+      if (el) {
+        el.focus();
+        if (caret !== null) {
+          try { el.setSelectionRange(caret, caret); } catch { /* some input types do not support selection */ }
+        }
+      }
     }
   }
 

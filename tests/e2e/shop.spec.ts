@@ -29,6 +29,11 @@ const keep = (page: Page) => page.evaluate(() => JSON.parse(JSON.stringify((wind
 
 /** Nothing sticks out of the window, nothing scrolls sideways, and every control is big enough for a finger. */
 async function fits(page: Page, root: string, where: string) {
+  // Wait for any 180 ms panel pop-in scale animation (0.94 -> 1) before measuring button heights.
+  await page.evaluate(async (sel) => {
+    const el = document.querySelector(sel) as HTMLElement | null;
+    if (el?.getAnimations) await Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {})));
+  }, root);
   const f = await page.evaluate((sel) => {
     const box = document.querySelector(sel) as HTMLElement | null;
     const r = box?.getBoundingClientRect();

@@ -7,7 +7,7 @@ Fondue ist ein Koop-Wurfspiel für das Handy im Querformat: Mit dem Finger packt
 
 **Das Ziel ist eine fertige App im App Store und bei Google Play**, zunächst privat nur für Tim, Lenny und später Freunde. Jede Entscheidung wird daran gemessen.
 
-Aktuelle Phase: v0.4 („Burg als Fortschritt“, neu angeordnete Lobby) liegt auf dem Branch `v0.4-dev` und ist unter `/fondue/next/` zu testen. Nach der Veröffentlichung zeigt `/fondue/` v0.4; bis dahin zeigt es v0.2. Geprüft wird auf drei Geräten: Tims iPhone 16, Lennys OnePlus 8T und Laptop. Ältere Stände bleiben spielbar (Versionsregel unten): v0.3 unter `/fondue/v0.3/`, v0.2 unter `/fondue/v0.2/`, v0.1 unter `/fondue/v0.1/` (auch `/fondue/classic/`).
+Aktuelle Phase: v0.5 („Gemalte ChatGPT-Grafik“ und 15 behobene Code-Fehler) ist auf `main` live unter `/fondue/`. Geprüft wird auf drei Geräten: Tims iPhone 16, Lennys OnePlus 8T und Laptop. Ältere Stände bleiben spielbar (Versionsregel unten): v0.4 unter `/fondue/v0.4/`, v0.3 unter `/fondue/v0.3/`, v0.2 unter `/fondue/v0.2/`, v0.1 unter `/fondue/v0.1/` (auch `/fondue/classic/`). `/fondue/next/` baut aus `v0.5-dev`.
 
 ## Zu Beginn jeder Sitzung
 1. `git pull` ausführen, damit du den neuesten Stand hast.
@@ -84,13 +84,12 @@ Diese Begriffe gelten überall genau so: im Code, in Spieltexten und in Dokument
 - Build: `npm run build`
 - Veröffentlichen: Pull Request nach `main` mergen (GitHub Actions, .github/workflows/deploy.yml); Regeln siehe „Veröffentlichen: die Versionsregel“
 - Adressen (alle auf `https://onlineshopbuilding-droid.github.io`, alle auf derselben Herkunft):
-  - `/fondue/`: die neueste Version, aus `main` (bis zur Veröffentlichung von v0.4 noch v0.2, danach v0.4)
-  - `/fondue/next/`: Testadresse der Version im Bau, aus `v0.4-dev`; Entwickler-Übersicht unter `/fondue/next/dev/`
-  - `/fondue/v0.3/`, `/fondue/v0.2/`, `/fondue/v0.1/`: die eingefrorenen älteren Versionen (Branches `v0.3`, `v0.2`, `classic`)
+  - `/fondue/`: die neueste Version, aus `main` (v0.5)
+  - `/fondue/next/`: Testadresse der Version im Bau, aus `v0.5-dev`; Entwickler-Übersicht unter `/fondue/next/dev/`
+  - `/fondue/v0.4/`, `/fondue/v0.3/`, `/fondue/v0.2/`, `/fondue/v0.1/`: die eingefrorenen älteren Versionen (Branches `v0.4`, `v0.3`, `v0.2`, `classic`)
   - `/fondue/classic/`: dasselbe wie `/fondue/v0.1/`, für alte Links
   - `/fondue/dev/`: Entwickler-Übersicht des Stands auf `main`
-  - Ab v0.5 liegt v0.4 zusätzlich unter `/fondue/v0.4/`.
-- Speicher im Browser: v0.4 benutzt nur Schlüssel mit dem Präfix `fondue.v4.` (Profil: `fondue.v4.profile`). Es liest `fondue.v3.profile` einmalig zur Übernahme und ändert oder löscht `fondue.v3.*` und `fondue.profile` nie. v0.3 benutzt `fondue.v3.*`, v0.2 `fondue.profile`.
+- Speicher im Browser: v0.5 benutzt nur Schlüssel mit dem Präfix `fondue.v5.` (Profil: `fondue.v5.profile`). Es liest `fondue.v4.profile` (oder ersatzweise `fondue.v3.profile`) einmalig zur Übernahme und ändert oder löscht `fondue.v4.*`, `fondue.v3.*` und `fondue.profile` nie. v0.4 benutzt `fondue.v4.*`, v0.3 `fondue.v3.*`, v0.2 `fondue.profile`.
 - Tests: `npm test` (Unit), `npm run test:e2e` (Browser auf Laptop, iPhone 16, OnePlus 8T; weitere Größen mit `ALL_SCREENS=1`), `npx playwright test --config playwright.live.config.ts` (Live), `npx playwright test --config playwright.perf.config.ts` (FPS), `npm run balance` (Bots, Endlos und alle 100 Level)
 - Erzeugte Dokumente: `node scripts/campaign-table.ts` (Level-Tabelle), `node scripts/list-assets.ts` (Asset-Liste), `npm run dev-page` (Entwickler-Übersicht)
 - Schalter in der Adresse (`?menu=1`, `?menu=html`, `?fresh=1`, `?tutorial=1`, `?profile=`, `?asset=` …): `docs/HANDBUCH.md`, Abschnitt 8

@@ -240,9 +240,9 @@ describe('migrate', () => {
 });
 
 describe('storage keys', () => {
-  it('every key of v0.4 starts with fondue.v4.', () => {
-    expect(STORAGE_PREFIX).toBe('fondue.v4.');
-    expect(PROFILE_KEY).toBe('fondue.v4.profile');
+  it('every key of v0.5 starts with fondue.v5.', () => {
+    expect(STORAGE_PREFIX).toBe('fondue.v5.');
+    expect(PROFILE_KEY).toBe('fondue.v5.profile');
     expect(PROFILE_KEY.startsWith(STORAGE_PREFIX)).toBe(true);
     expect(V3_IMPORT_KEY.startsWith(STORAGE_PREFIX)).toBe(true);
   });

@@ -33,12 +33,17 @@ export function relayTransport(address: string): TransportKind {
         ws.onerror = () => { reject(new Error('Could not reach the relay server.')); onError('Relay connection error.'); };
         ws.onclose = () => current?.remoteClosed();
         ws.onmessage = (ev) => {
-          const d = JSON.parse(ev.data as string) as { sys?: string } & NetMessage;
+          let d: { sys?: string } & NetMessage;
+          try { d = JSON.parse(ev.data as string) as { sys?: string } & NetMessage; } catch { return; }
           if (d.sys === 'guest') {
             current?.remoteClosed();
-            current = new WsLink(ws);
-            current.close = () => { current?.remoteClosed(); };
-            onGuest(current);
+            const link = new WsLink(ws);
+            link.close = () => {
+              link.remoteClosed();
+              if (current === link) current = null;
+            };
+            current = link;
+            onGuest(link);
           } else if (d.sys === 'guest-left') {
             current?.remoteClosed();
             current = null;
@@ -56,9 +61,15 @@ export function relayTransport(address: string): TransportKind {
         let settled = false;
         const timer = setTimeout(() => { if (!settled) { settled = true; ws.close(); reject(new Error('Relay timed out.')); } }, 8000);
         ws.onerror = () => { if (!settled) { settled = true; clearTimeout(timer); reject(new Error('Could not reach the relay server.')); } };
-        ws.onclose = () => { if (settled) link.remoteClosed(); };
+        ws.onclose = () => {
+          if (settled) { link.remoteClosed(); return; }
+          settled = true;
+          clearTimeout(timer);
+          reject(new Error('Relay connection closed.'));
+        };
         ws.onmessage = (ev) => {
-          const d = JSON.parse(ev.data as string) as { sys?: string } & NetMessage;
+          let d: { sys?: string } & NetMessage;
+          try { d = JSON.parse(ev.data as string) as { sys?: string } & NetMessage; } catch { return; }
           if (d.sys === 'ready') {
             settled = true;
             clearTimeout(timer);

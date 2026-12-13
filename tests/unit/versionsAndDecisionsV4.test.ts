@@ -12,17 +12,17 @@ import { CASTLE_TIER_LEVEL } from '../../src/config/slotTiers';
 import { SITE_ORIGIN, VERSIONS, VERSIONS_NOTE, versionUrl } from '../../src/config/versions';
 
 describe('playable versions', () => {
-  it('lists v0.4 (this one, at /fondue/), v0.3, v0.2 and v0.1 newest first', () => {
-    expect(VERSIONS.map((v) => v.version)).toEqual([GAME_VERSION, '0.3', '0.2', '0.1']);
-    expect(GAME_VERSION).toBe('0.4');
-    expect(VERSIONS.map((v) => v.path)).toEqual(['/fondue/', '/fondue/v0.3/', '/fondue/v0.2/', '/fondue/v0.1/']);
+  it('lists v0.5 (this one, at /fondue/), v0.4, v0.3, v0.2 and v0.1 newest first', () => {
+    expect(VERSIONS.map((v) => v.version)).toEqual([GAME_VERSION, '0.4', '0.3', '0.2', '0.1']);
+    expect(GAME_VERSION).toBe('0.5');
+    expect(VERSIONS.map((v) => v.path)).toEqual(['/fondue/', '/fondue/v0.4/', '/fondue/v0.3/', '/fondue/v0.2/', '/fondue/v0.1/']);
     expect(VERSIONS.filter((v) => v.current).map((v) => v.version)).toEqual([GAME_VERSION]);
     expect(VERSIONS.find((v) => v.version === '0.1')?.name).toBe('Classic');
   });
 
   it('builds full addresses on the one site and says that every version keeps its own save', () => {
     for (const v of VERSIONS) expect(versionUrl(v)).toBe(`${SITE_ORIGIN}${v.path}`);
-    expect(new URL(versionUrl(VERSIONS[1])).pathname).toBe('/fondue/v0.3/');
+    expect(new URL(versionUrl(VERSIONS[1])).pathname).toBe('/fondue/v0.4/');
     expect(VERSIONS_NOTE).toMatch(/own save/);
   });
 });
