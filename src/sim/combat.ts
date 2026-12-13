@@ -17,6 +17,11 @@ export class Combat {
   constructor(private ctx: SimContext) {}
 
   freeze(e: Enemy, p: number, seconds: number = BEHAVIOUR.frozen.seconds) {
+    if (e.dead || e.st === 'hooked' || e.st === 'cooking' || e.st === 'flee') return;
+    if (e.heldBy.length > 0) {
+      for (const q of e.heldBy) if (this.ctx.s.hands[q]?.holding === e.id) this.ctx.s.hands[q].holding = -1;
+      e.heldBy = [];
+    }
     if (e.st === 'float') {
       // Whatever kept it in the air is ice now: it drops and shatters.
       e.st = 'air';
@@ -51,8 +56,9 @@ export class Combat {
     if (e.dead || seconds <= 0) return;
     if (e.st !== 'walk' && e.st !== 'attack' && e.st !== 'stun' && e.st !== 'hop') return;
     if (e.type === 'siegeCart') return;
+    const already = e.st === 'stun';
     e.st = 'stun';
-    e.t = Math.max(e.t, seconds);
+    e.t = already ? Math.max(e.t, seconds) : seconds;
     e.vx = 0; e.vy = 0;
     e.y = this.ctx.groundOf(e);
   }

@@ -76,7 +76,7 @@ export class EnemyBehaviour {
     e.frozenHeld = false;
     e.y = this.ctx.groundOf(e);
     if (e.type === 'pogo') { e.st = 'hop'; e.vy = -BEHAVIOUR.pogo.hopSpeed; return; }
-    if (e.crow) { e.st = 'float'; return; }
+    if (e.crow || e.type === 'balloonist') { e.st = 'float'; return; }
     e.st = 'walk';
   }
 
@@ -181,7 +181,8 @@ export class EnemyBehaviour {
       return;
     }
     const def = ENEMIES.balloonist;
-    e.y = this.ctx.groundOf(e) - e.altitude + Math.sin(s.tick * 0.03 + e.id) * 10;
+    const targetY = this.ctx.groundOf(e) - e.altitude + Math.sin(s.tick * 0.03 + e.id) * 10;
+    e.y = e.y > targetY + 12 ? e.y + (targetY - e.y) * 0.08 : targetY;
     if (e.x > WORLD.gateX + def.range) { e.x -= this.ctx.speedOf(e) * DT; return; }
     e.strikeT -= DT;
     if (e.strikeT <= 0) {

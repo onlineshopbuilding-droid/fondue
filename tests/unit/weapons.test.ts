@@ -1218,3 +1218,37 @@ describe('Battering Log', () => {
     expect(eventsOf(ev, 'logSwing')).toHaveLength(t.swings);
   });
 });
+
+describe('weapon edge-case regressions (G-04, G-05)', () => {
+  it('Helping Hand expiry releases a bomb held by the lent second hand (G-04)', () => {
+    const { sim, slot } = rig('helper', 1, false);
+    fire(sim, slot);
+    expect(sim.s.extraHandT[0]).toBeGreaterThan(0);
+    const bomb = sim.spawnProjectile('bomb', 600, 400, 0, 0);
+    bomb.t = 10;
+    sim.command({ k: 'press', p: 0, hand: 1, x: bomb.x, y: bomb.y });
+    expect(bomb.heldBy).toBe(1);
+    expect(sim.s.hands[1].holdingProj).toBe(bomb.id);
+    // Let Helping Hand expire while bomb fuse still has time.
+    sim.s.extraHandT[0] = 0.05;
+    runFor(sim, 0.2);
+    expect(sim.s.extraHandT[0]).toBe(0);
+    expect(bomb.heldBy).toBe(-1);
+    expect(sim.s.hands[1].holdingProj).toBe(-1);
+    expect(sim.s.hands[1].down).toBe(false);
+  });
+
+  it('Alphorn does not waste cooldown when only un-hittable fliers or frozen raiders are in range (G-05)', () => {
+    const { sim, slot } = rig('alphorn', 1);
+    place(sim, 'balloonist', WORLD.gateX + 80);
+    expect(denied(fire(sim, slot))).toBe(true);
+    expect(sim.s.cooldowns[slot]).toBe(0);
+
+    sim.s.enemies = [];
+    const g = place(sim, 'grunt', WORLD.gateX + 80);
+    g.st = 'frozen';
+    g.t = 5;
+    expect(denied(fire(sim, slot))).toBe(true);
+    expect(sim.s.cooldowns[slot]).toBe(0);
+  });
+});
