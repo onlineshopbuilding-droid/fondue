@@ -3,7 +3,7 @@
 import { RIGS } from '../art/characters';
 import { PROPS } from '../art/props';
 import { weaponArt } from '../art/weapons';
-import { ASSETS, propKey } from '../art/registry';
+import { ASSETS, propKey, weaponKey } from '../art/registry';
 import type { EnemyType } from '../config/enemies';
 
 /** Makes any text safe to place inside HTML or an attribute. */
@@ -30,11 +30,14 @@ export const artUri = (name: string) => propImage(name) ?? svgUri(PROPS[name].sv
 
 const weaponCache = new Map<string, string>();
 
-/** A weapon's picture at a tier (1 to 7) as an address an <img> can show. */
+/** A weapon's picture at a tier (1 to 7) (or the image file that replaces it) as an address an <img> can show. */
 export function weaponUri(id: string, tier = 1): string {
-  const key = `${id}:${tier}`;
+  const t = Math.max(1, Math.min(7, Math.round(tier)));
+  const image = ASSETS[weaponKey(id, t)]?.art.image;
+  if (image) return image;
+  const key = `${id}:${t}`;
   let uri = weaponCache.get(key);
-  if (!uri) { uri = pageUri(weaponArt(id, tier).svg); weaponCache.set(key, uri); }
+  if (!uri) { uri = pageUri(weaponArt(id, t).svg); weaponCache.set(key, uri); }
   return uri;
 }
 

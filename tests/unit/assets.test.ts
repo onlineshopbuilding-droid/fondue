@@ -10,6 +10,7 @@ import {
 import { MAX_TIER, WEAPONS } from '../../src/config/weapons';
 import { WEAPON_ART_BY_SLOT, WEAPON_ART_IDS, WEAPON_ART_TIERS, weaponArt } from '../../src/art/weapons';
 import { ASSET_OVERRIDES } from '../../src/config/assets';
+import { propUri, weaponUri } from '../../src/ui/html';
 import { assetTables, DOC, withTables } from '../../scripts/list-assets';
 
 /** Every texture name the game asks for, built from the art sources themselves. */
@@ -138,6 +139,11 @@ describe('asset directory', () => {
     expect(keeps.length === 0 || keeps.length === 7).toBe(true);
     // Only overridden names carry an image.
     for (const a of listAssets()) expect(a.art.image, a.name).toBe(ASSET_OVERRIDES[a.name]);
+    // Screen helpers serve painted overrides for both props and weapons (normal and royal tiers).
+    expect(propUri('coin')).toBe(ASSET_OVERRIDES['prop:coin']);
+    expect(weaponUri('wheel', 1)).toBe(ASSET_OVERRIDES['weapon:wheel:1']);
+    expect(weaponUri('wheel', 4)).toBe(ASSET_OVERRIDES['weapon:wheel:4']);
+    expect(weaponUri('wheel', 9)).toBe(ASSET_OVERRIDES['weapon:wheel:7']);
   });
 
   it('an override sets the image and leaves size, anchor, SVG and the source art alone', () => {
