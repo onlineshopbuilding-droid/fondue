@@ -8,6 +8,7 @@ public/assets/chatgpt/, then write src/config/chatgptArt.ts (asset name -> file)
 Assets whose object is missing are skipped, so a half-finished set still builds.
 """
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -56,8 +57,12 @@ def main() -> None:
     cut(inbox)
     todo = {n: v for n, v in ASSETS.items() if source(inbox, n, v[0])}
     boxes_json = inbox / 'boxes.json'
-    subprocess.run(['npx', 'vite-node', 'scripts/chatgpt/boxes.ts', str(boxes_json), *todo], check=True, cwd=ROOT)
-    boxes = json.loads(boxes_json.read_text())
+    names_file = inbox / 'cut' / '_boxes_names.txt'
+    names_file.parent.mkdir(parents=True, exist_ok=True)
+    names_file.write_text('\n'.join(sorted(todo)) + '\n', encoding='utf-8')
+    npx = 'npx.cmd' if os.name == 'nt' else 'npx'
+    subprocess.run([npx, '-y', 'vite-node', 'scripts/chatgpt/boxes.ts', str(boxes_json), f'@{names_file}'], check=True, cwd=ROOT)
+    boxes = json.loads(boxes_json.read_text(encoding='utf-8'))
     done: dict[str, str] = {}
     for name, (obj, align, file) in sorted(todo.items()):
         b = boxes[name]

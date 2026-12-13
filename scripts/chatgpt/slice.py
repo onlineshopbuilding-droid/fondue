@@ -10,8 +10,7 @@ import sys
 from collections import deque
 from pathlib import Path
 
-import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageFilter
 
 STEP = 4          # work on a 1/4 grid: fast and joins tiny gaps
 ALPHA_MIN = 24    # pixels below this alpha count as background
@@ -19,23 +18,27 @@ GAP = 3           # grid cells (x STEP px) of growth: parts closer than 2 x GAP 
 MIN_SHARE = 0.01  # blobs smaller than this share of all pixels are specks, joined to the nearest object
 
 
-def blobs(mask: np.ndarray) -> list[list[tuple[int, int]]]:
-    h, w = mask.shape
-    seen = np.zeros_like(mask, dtype=bool)
+def blobs(data: bytes, w: int, h: int) -> list[list[tuple[int, int]]]:
+    mask = [b >= ALPHA_MIN for b in data]
+    seen = bytearray(w * h)
     out = []
     for y in range(h):
+        row_off = y * w
         for x in range(w):
-            if not mask[y, x] or seen[y, x]:
+            idx = row_off + x
+            if not mask[idx] or seen[idx]:
                 continue
             q, cells = deque([(y, x)]), []
-            seen[y, x] = True
+            seen[idx] = 1
             while q:
                 cy, cx = q.popleft()
                 cells.append((cy, cx))
                 for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
-                    if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not seen[ny, nx]:
-                        seen[ny, nx] = True
-                        q.append((ny, nx))
+                    if 0 <= ny < h and 0 <= nx < w:
+                        nidx = ny * w + nx
+                        if mask[nidx] and not seen[nidx]:
+                            seen[nidx] = 1
+                            q.append((ny, nx))
             out.append(cells)
     return out
 
@@ -46,8 +49,8 @@ def main() -> None:
     alpha = im.getchannel('A')
     small = alpha.resize((im.width // STEP, im.height // STEP), Image.Resampling.BOX)
     grown = small.filter(ImageFilter.MaxFilter(GAP * 2 + 1))
-    mask = np.array(grown) >= ALPHA_MIN
-    found = blobs(mask)
+    sw, sh = grown.size
+    found = blobs(grown.tobytes(), sw, sh)
     total = sum(len(b) for b in found)
     big = [b for b in found if len(b) >= total * MIN_SHARE]
     boxes = []
@@ -81,12 +84,12 @@ def main() -> None:
     pad = GAP * STEP
     for name, (x0, y0, x1, y1, cells) in zip(names, ordered):
         # only this object's pixels: its grown blob cells, scaled back up, mask the sheet's alpha
-        own = np.zeros(mask.shape, dtype=np.uint8)
+        own = bytearray(sw * sh)
         for cy, cx in cells:
-            own[cy, cx] = 255
-        own_full = Image.fromarray(own).resize(im.size, Image.Resampling.NEAREST)
+            own[cy * sw + cx] = 255
+        own_full = Image.frombytes('L', (sw, sh), bytes(own)).resize(im.size, Image.Resampling.NEAREST)
         alone = im.copy()
-        alone.putalpha(Image.fromarray(np.minimum(np.array(alpha), np.array(own_full))))
+        alone.putalpha(ImageChops.darker(alpha, own_full))
         box = (max(0, x0 * STEP - pad), max(0, y0 * STEP - pad), min(im.width, (x1 + 1) * STEP + pad), min(im.height, (y1 + 1) * STEP + pad))
         part = alone.crop(box)
         part = part.crop(part.getbbox())
