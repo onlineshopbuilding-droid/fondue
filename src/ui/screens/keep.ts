@@ -442,6 +442,15 @@ export const keepScreen: Screen = {
     ctx.query<HTMLElement>('#shopSide')?.scrollTo({ top: 0 });
     preloadKing();
   },
+  onHide() {
+    guideStarted = false;
+    guidePraise = false;
+    castleNews = [];
+    freshSlots = [];
+    building = 0;
+    clearTimeout(buildTimer);
+    buildTimer = undefined;
+  },
   onAction(action, el, ctx) {
     const p = ctx.profile;
     switch (action) {

@@ -168,5 +168,13 @@ export class Stations {
     if (t > eat + EAGLE_OUT) this.eagleT = -1;
   }
 
-  reset() { this.eagleT = -1; this.eagle.setVisible(false); this.splashT = 0; }
+  reset() {
+    this.eagleT = -1;
+    this.eagle.setVisible(false);
+    this.splashT = 0;
+    this.busyBar.clear();
+    this.target.clear();
+    this.ringCheese.setVisible(false);
+    this.cheese.setVisible(false);
+  }
 }

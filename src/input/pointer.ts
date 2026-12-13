@@ -175,6 +175,7 @@ export function bindPointer(canvas: HTMLCanvasElement, h: PointerHandlers): { tr
   const toWorld = (ev: { clientX: number; clientY: number }) => {
     const r = canvas.getBoundingClientRect();
     const v = h.view();
+    if (r.width <= 0 || r.height <= 0) return { x: v.offsetX + v.width / 2, y: v.offsetY + v.height / 2 };
     return {
       x: v.offsetX + ((ev.clientX - r.left) / r.width) * v.width,
       y: v.offsetY + ((ev.clientY - r.top) / r.height) * v.height,

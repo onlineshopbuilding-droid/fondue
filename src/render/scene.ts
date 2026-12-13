@@ -75,9 +75,11 @@ export class GameScene extends Phaser.Scene {
   private tracker!: PointerTracker;
   /** The second finger, or the right mouse button with the developer switch (C9). */
   private tracker2!: PointerTracker;
-  /** The Keg Hauler my hand holds while it still has its keg, and how far the shake has got. */
+  /** The Keg Hauler each hand holds while it still has its keg, and how far the shake has got. */
   private shake = new ShakeDetector();
   private shakeId = -1;
+  private shake2 = new ShakeDetector();
+  private shakeId2 = -1;
   private hitstopUntil = 0;
   private lastHitstop = 0;
   private shakeAmp = 0;
@@ -213,7 +215,11 @@ export class GameScene extends Phaser.Scene {
         s.localPress(x, y, 1);
         return false;
       },
-      onMove2: (t) => { if (t.pressed) this.session?.setHand(t.x, t.y, 1); },
+      onMove2: (t) => {
+        if (!t.pressed) return;
+        this.session?.setHand(t.x, t.y, 1);
+        this.feedShake2(t);
+      },
       onUp2: (x, y, vx, vy) => {
         const s = this.session;
         if (!s) return;
@@ -242,11 +248,21 @@ export class GameScene extends Phaser.Scene {
     if (this.shake.add(t.lastT, t.x, t.y)) this.session?.send({ k: 'shake' });
   }
 
-  /** Follows which keg my hand holds; a new grab starts the count over. */
-  private watchKeg(view: ViewState, me: number) {
-    const held = view.enemies.find((e) => e.type === 'bomber' && e.armed && e.heldBy.includes(me));
-    const id = held ? held.id : -1;
-    if (id !== this.shakeId) { this.shakeId = id; this.shake.reset(); }
+  private feedShake2(t: PointerTracker) {
+    if (this.shakeId2 < 0 || !t.pressed) return;
+    if (this.shake2.add(t.lastT, t.x, t.y)) this.session?.send({ k: 'shake', hand: 1 });
+  }
+
+  /** Follows which keg each of my hands holds; a new grab starts the count over. */
+  private watchKeg(view: ViewState, s: Session) {
+    const h0 = s.handSlot(0);
+    const h1 = s.handSlot(1);
+    const held0 = view.enemies.find((e) => e.type === 'bomber' && e.armed && e.heldBy.includes(h0));
+    const id0 = held0 ? held0.id : -1;
+    if (id0 !== this.shakeId) { this.shakeId = id0; this.shake.reset(); }
+    const held1 = view.enemies.find((e) => e.type === 'bomber' && e.armed && e.heldBy.includes(h1));
+    const id1 = held1 ? held1.id : -1;
+    if (id1 !== this.shakeId2) { this.shakeId2 = id1; this.shake2.reset(); }
   }
 
   /** Tears down everything visual between games. */
@@ -263,12 +279,16 @@ export class GameScene extends Phaser.Scene {
     this.lastView = null;
     this.bannerT = -1;
     this.banner.y = -170;
+    this.fx.reset();
+    this.hud.reset();
     this.stations.reset();
     this.veilT = 0;
     this.flashT = 0;
     this.veil.setVisible(false);
     this.shakeId = -1;
     this.shake.reset();
+    this.shakeId2 = -1;
+    this.shake2.reset();
     this.tutorial.reset();
   }
 
@@ -308,7 +328,7 @@ export class GameScene extends Phaser.Scene {
     this.lastFrameMs = deltaMs;
 
     if (view) {
-      this.watchKeg(view, s.me);
+      this.watchKeg(view, s);
       if (!frozen || !this.lastView) {
         this.renderWorld(view, dt);
         this.lastView = view;
@@ -356,7 +376,8 @@ export class GameScene extends Phaser.Scene {
         v.bind(e.id);
         this.active.set(e.id, v);
       }
-      v.setKegShake(e.id === this.shakeId ? this.shake.progress : 0);
+      const shakeP = e.id === this.shakeId ? this.shake.progress : e.id === this.shakeId2 ? this.shake2.progress : 0;
+      v.setKegShake(shakeP);
       v.update(e, time, dt, potProgress);
       if (e.st === 'air' && v.speed > fastest) fastest = v.speed;
       if (e.st === 'air' && v.speed > 1300 && dt > 0) this.fx.airStreak(e.x, e.y - 40);

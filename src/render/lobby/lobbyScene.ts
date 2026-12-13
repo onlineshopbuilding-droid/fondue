@@ -102,6 +102,8 @@ export class LobbyScene extends Phaser.Scene {
   /** The castle tier whose hall is on show (0 until its pictures exist), and the one being made. */
   private shownTier = 0;
   private loadingTier = 0;
+  /** True while a station bounce is playing, so double taps do not fire the station twice. */
+  private tapping = false;
 
   constructor() { super('lobby'); }
 
@@ -198,13 +200,21 @@ export class LobbyScene extends Phaser.Scene {
   }
 
   private onDown(cx: number, cy: number) {
-    if (!this.hooks.canTap() || !this.shownTier) return;
+    if (!this.hooks.canTap() || !this.shownTier || this.tapping) return;
     const w = this.cssToRoom(cx, cy);
     const hit = this.hit(w.x, w.y);
     // The station answers the tap at once (squash and a bright sign); the page follows a moment later.
-    if (hit) { this.pop(hit); this.time.delayedCall(LOBBY_HALL.stationBounceMs, () => this.hooks.tap(hit)); return; }
+    if (hit) {
+      this.tapping = true;
+      this.pop(hit);
+      this.time.delayedCall(LOBBY_HALL.stationBounceMs, () => {
+        this.tapping = false;
+        this.hooks.tap(hit);
+      });
+      return;
+    }
     if (Math.hypot(w.x - KING_SPOT.x, w.y - KING_SPOT.y) <= KING_SPOT.r) {
-      this.tweens.add({ targets: this.king, scaleX: this.king.scaleX * 1.05, duration: LOBBY_HALL.kingNodMs, yoyo: true });
+      this.bounceScale(this.king, 1.05, 1, LOBBY_HALL.kingNodMs);
       this.hooks.tapKing();
     }
   }
@@ -224,6 +234,19 @@ export class LobbyScene extends Phaser.Scene {
     return best;
   }
 
+  /** Runs a yoyo scale bounce without compounding scale on rapid repeat taps. */
+  private bounceScale(t: Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform, fx: number, fy: number, duration: number) {
+    if (!this.tweens.isTweening(t)) {
+      t.setData('bsx', t.scaleX);
+      t.setData('bsy', t.scaleY);
+    }
+    this.tweens.killTweensOf(t);
+    const sx = (t.getData('bsx') as number | undefined) ?? t.scaleX;
+    const sy = (t.getData('bsy') as number | undefined) ?? t.scaleY;
+    t.setScale(sx, sy);
+    this.tweens.add({ targets: t, scaleX: sx * fx, scaleY: sy * fy, duration, yoyo: true, onComplete: () => t.setScale(sx, sy) });
+  }
+
   /** A small squash on the tapped object, so the tap feels answered. */
   private pop(id: StationId) {
     const v = this.stations.get(id);
@@ -231,12 +254,8 @@ export class LobbyScene extends Phaser.Scene {
       v.label.setTint(0xfff1a8);
       this.time.delayedCall(LOBBY_HALL.stationBounceMs * 3, () => v.label.clearTint());
     }
-    const targets = [v?.img, v?.label].filter(Boolean) as Phaser.GameObjects.Components.Transform[];
-    for (const t of targets) {
-      const sx = t.scaleX;
-      const sy = t.scaleY;
-      this.tweens.add({ targets: t, scaleX: sx * 1.08, scaleY: sy * 0.94, duration: LOBBY_HALL.stationBounceMs, yoyo: true, onComplete: () => t.setScale(sx, sy) });
-    }
+    const targets = [v?.img, v?.label].filter(Boolean) as (Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform)[];
+    for (const t of targets) this.bounceScale(t, 1.08, 0.94, LOBBY_HALL.stationBounceMs);
   }
 
   /** Builds the hall of one castle tier: walls, floor, ceiling, door, windows, cauldron, throne, decor. */

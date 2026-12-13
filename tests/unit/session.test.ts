@@ -205,7 +205,7 @@ describe('host and guest sessions', () => {
     vi.advanceTimersByTime(500);
     guest.drainEvents();
     expect(guest.secondHandReady()).toBe(true);
-    p.b.onMessage({ k: 'ev', l: [{ e: 'gold', x: 500, y: 500, amount: 10 }] });
+    p.b.onMessage({ k: 'ev', l: [{ e: 'crest', x: 500, y: 500, amount: 1 }] });
     guest.localPress(500, 500, 1);
     p.b.onMessage({ k: 'start' });
     vi.advanceTimersByTime(500);

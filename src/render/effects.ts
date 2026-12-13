@@ -578,4 +578,18 @@ export class Effects {
       fork(fx, tall);
     }
   }
+
+  /** Clears all live particles, decals, floating texts, strokes and road zones between runs. */
+  reset() {
+    for (const p of this.live) { p.img.setVisible(false); this.free.push(p.img); }
+    this.live = [];
+    for (const f of this.texts) { f.t.setVisible(false); this.freeTexts.push(f.t); }
+    this.texts = [];
+    for (const d of this.decals) { d.life = 0; d.img.setVisible(false); }
+    this.strokes = [];
+    this.lines.clear();
+    this.floatsThisFrame = 0;
+    for (const [, list] of this.zoneViews) list.forEach((i) => i.destroy());
+    this.zoneViews.clear();
+  }
 }
