@@ -1,34 +1,195 @@
-/* Keep Shop (v0.4): the castle as the shop's main goal and the short rise of the keep when a castle
-   tier is built. Imported from keep.ts; the rest of the shop's look stays in style.css. */
+/* Keep Shop (v0.5 UI overhaul): exact-ratio keep stage, calm visual hierarchy, structured detail
+   cards, compact 2-zone mobile landscape weapon rows, and full responsive portrait layout. */
 
-.castle-goal {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 8px; padding: 6px 10px;
-  border-radius: 12px; background: #fff6df; border: 3px solid rgba(138, 90, 51, 0.55); box-shadow: inset 0 2px 0 #fff;
-  font-size: 15px;
+/* --- Exact-ratio keep stage inside #shopKeep so spots never drift off their art --- */
+.sh-keep {
+  display: flex; align-items: flex-end; justify-content: center;
+  background: linear-gradient(180deg, #79b8e2 0%, #b9dff0 58%, #dcecd4 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -4px 10px rgba(43, 33, 24, 0.14);
 }
-.castle-goal.ready { border-color: var(--mustard); background: #fff1c4; box-shadow: 0 0 0 2px var(--ink), 0 0 14px 3px rgba(255, 214, 110, 0.8); }
-.cg-now { font-family: 'Lilita One', sans-serif; font-size: 18px; color: var(--plum); }
-.cg-now b { font-weight: normal; }
-.cg-next { font-weight: 700; }
-.cg-why { flex-basis: 100%; color: var(--rust); font-weight: 800; font-size: 14px; }
-.cg-build { flex-basis: 100%; }
-.cg-bar {
-  position: relative; flex: 1 1 160px; min-width: 140px; height: 22px; border-radius: 11px; overflow: hidden;
-  background: rgba(43, 33, 24, 0.14); border: 2px solid var(--ink);
+.sh-stage {
+  position: relative; height: 100%; width: auto; max-width: 100%; aspect-ratio: 480 / 590; flex: none;
 }
-.cg-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #ffe58a, #e9b44c); }
-.cg-bar b { position: relative; display: block; text-align: center; font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 13px; line-height: 18px; }
-.sh-lead .cg-bar { display: block; max-width: 280px; margin-top: 2px; }
 
-/* The castle spot breathes gold while a castle tier can be built. */
-.sh-spot.ready#spot-castle { border-color: var(--mustard); }
-
-/* A slot the castle tier just opened. */
-.sh-spot.fresh { border: 4px solid #7fe3a2; background: rgba(127, 227, 162, 0.25); }
-.sh-spot.fresh::after { box-shadow: 0 0 22px 7px rgba(127, 227, 162, 0.95); opacity: 1; animation: sh-fresh 0.9s ease-in-out infinite; }
+/* --- Calm spot hierarchy: quiet default, crisp selected ring, pulsing only when ready/fresh --- */
+.shop .sh-spot {
+  background: rgba(43, 33, 24, 0.06);
+  border: 2.5px solid rgba(255, 246, 223, 0.72);
+  box-shadow: 0 0 0 2px rgba(43, 33, 24, 0.55), 0 3px 6px rgba(20, 12, 8, 0.25);
+  transition: transform 0.1s ease-out, border-color 0.12s, box-shadow 0.12s, background-color 0.12s;
+}
+.shop .sh-spot::after { display: none; }
+.shop .sh-spot.ready::after,
+.shop .sh-spot.fresh::after {
+  display: block;
+}
+.shop .sh-spot.locked {
+  border-color: rgba(255, 246, 223, 0.42);
+  background: rgba(43, 33, 24, 0.2);
+}
+.shop .sh-spot.sel {
+  border: 3.5px solid var(--mustard);
+  background: rgba(233, 180, 76, 0.2);
+  box-shadow: 0 0 0 3px var(--ink), 0 0 18px 4px rgba(255, 214, 110, 0.92);
+  transform: translate(-50%, -50%) scale(1.06);
+  z-index: 2;
+}
+.shop .sh-spot.sel:active:not(:disabled) { transform: translate(-50%, -50%) scale(0.98); }
+.shop .sh-spot.sel .sh-spot-name {
+  border-color: var(--mustard); color: #ffe99c; background: rgba(43, 33, 24, 0.94);
+}
+.shop .sh-spot-name {
+  top: calc(100% - 7px);
+  font-size: 12px; line-height: 1.1; padding: 2px 7px; border-radius: 8px;
+  background: rgba(43, 33, 24, 0.86); border: 1.5px solid rgba(255, 236, 196, 0.28);
+  box-shadow: 0 1.5px 0 rgba(20, 12, 8, 0.55);
+}
+.shop .sh-badge.lock {
+  background: transparent; border: none; width: 26px; height: 26px; top: -7px; right: -7px; padding: 0;
+}
+.shop .sh-badge-ico { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 1.5px 0 rgba(43, 33, 24, 0.8)); }
+.shop .sh-spot.ready#spot-castle { border-color: var(--mustard); }
+.shop .sh-spot.fresh { border: 3.5px solid #7fe3a2; background: rgba(127, 227, 162, 0.24); }
+.shop .sh-spot.fresh::after { box-shadow: 0 0 22px 7px rgba(127, 227, 162, 0.95); opacity: 1; animation: sh-fresh 0.9s ease-in-out infinite; }
 @keyframes sh-fresh { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
 
-/* The rise of the keep: the picture lifts and glows, dust rolls along the ground, sparkles twinkle. */
+/* --- Castle Goal progress banner (clickable to jump to Castle details) --- */
+.castle-goal {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 12px;
+  border-radius: 14px; cursor: pointer;
+  background: linear-gradient(180deg, #fffdf5 0%, #f8ebd0 100%);
+  border: 3px solid rgba(138, 90, 51, 0.55);
+  box-shadow: inset 0 2px 0 #fff, 0 2px 0 rgba(43, 33, 24, 0.16);
+  font-size: 14px; transition: border-color 0.12s, background 0.12s;
+}
+.castle-goal:hover { border-color: var(--wood); }
+.castle-goal.ready {
+  border-color: var(--mustard);
+  background: linear-gradient(180deg, #fff9dd 0%, #ffeaad 100%);
+  box-shadow: 0 0 0 2px var(--ink), 0 0 14px 2px rgba(255, 214, 110, 0.72);
+}
+.cg-ico { width: 34px; height: 34px; flex: none; filter: drop-shadow(0 2px 0 rgba(43, 33, 24, 0.3)); }
+.cg-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.cg-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.cg-now { font-family: 'Lilita One', sans-serif; font-size: 18px; color: var(--plum); }
+.cg-now b { font-weight: normal; }
+.cg-next { font-weight: 700; color: var(--ink); }
+.cg-why { color: var(--rust); font-weight: 800; font-size: 13.5px; }
+.cg-chev { font-family: 'Lilita One', sans-serif; font-size: 24px; color: var(--wood); opacity: 0.7; flex: none; line-height: 1; }
+.cg-build { align-self: flex-start; min-height: 44px; }
+.cg-bar {
+  position: relative; display: block; width: 100%; max-width: 320px; height: 24px; border-radius: 12px; overflow: hidden;
+  background: rgba(43, 33, 24, 0.16); border: 2px solid var(--ink);
+  box-shadow: inset 0 2px 3px rgba(43, 33, 24, 0.22);
+}
+.cg-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #ffea96 0%, #e9b44c 60%, #cf9028 100%); }
+.cg-bar b {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  width: 100%; height: 100%; font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 13px;
+  font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 rgba(255, 250, 232, 0.7);
+}
+.cg-bar-ico { width: 15px; height: 15px; }
+
+/* --- Section header & panel transitions --- */
+.sh-sec-head { margin-bottom: 6px; }
+.sh-side.sh-fade > * { animation: sh-fade 0.14s ease-out; }
+@keyframes sh-fade { from { opacity: 0.45; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* --- Weapon cards: clean framed art, crisp pips, compact 2-zone layout --- */
+.shop .sw-list { gap: 8px; margin-top: 6px; }
+.shop .sw-row {
+  display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 14px;
+  background: linear-gradient(180deg, #fffdf7 0%, #faf1db 100%);
+  border: 2.5px solid rgba(138, 90, 51, 0.48);
+  box-shadow: inset 0 2px 0 #fff, 0 2px 0 rgba(43, 33, 24, 0.14);
+  transition: border-color 0.14s, background 0.14s;
+}
+.shop .sw-row.worn {
+  border-color: var(--teal); border-left-width: 5px;
+  background: linear-gradient(180deg, #f6fdf9 0%, #e6f7ef 100%);
+}
+.shop .sw-row.unlockable {
+  border-color: var(--mustard);
+  background: linear-gradient(180deg, #fffdf2 0%, #fff3cf 100%);
+}
+.shop .sw-row.locked { opacity: 0.78; background: linear-gradient(180deg, #faf6ea 0%, #efe6d0 100%); }
+.shop .sw-row.bought, .sh-detail-card.bought { animation: sh-bought 0.45s ease-out; }
+@keyframes sh-bought {
+  0% { box-shadow: 0 0 0 3px var(--mustard), 0 0 20px rgba(255, 214, 110, 0.9); }
+  100% { box-shadow: inset 0 2px 0 #fff, 0 2px 0 rgba(43, 33, 24, 0.14); }
+}
+
+.sw-pic-box {
+  width: 66px; height: 66px; flex: none; display: flex; align-items: center; justify-content: center;
+  border-radius: 12px; background: rgba(138, 90, 51, 0.1); border: 2px solid rgba(138, 90, 51, 0.25);
+  box-shadow: inset 0 2px 4px rgba(43, 33, 24, 0.08);
+}
+.shop .sw-row.worn .sw-pic-box { background: rgba(47, 127, 122, 0.12); border-color: rgba(47, 127, 122, 0.35); }
+.shop .sw-pic { width: 58px; height: 58px; object-fit: contain; }
+.shop .sw-name { font-size: 19px; gap: 6px; line-height: 1.15; }
+.shop .sw-desc { font-size: 13.5px; color: #4a392a; margin-top: 1px; }
+.shop .sw-next {
+  display: flex; align-items: center; gap: 5px; margin-top: 5px; padding: 3px 7px; border-radius: 9px;
+  background: rgba(47, 127, 122, 0.09); border: 1.5px solid rgba(47, 127, 122, 0.26);
+  font-size: 13px; line-height: 1.25;
+}
+.shop .sw-now, .shop .sw-then { width: 28px; height: 28px; object-fit: contain; flex: none; }
+.sw-next-txt { min-width: 0; }
+.shop .sw-state.lock, .sh-lock-line { display: inline-flex; align-items: center; gap: 5px; }
+.sw-lock-ico { width: 18px; height: 18px; flex: none; }
+
+/* Action column: primary buy button + secondary equip/unequip cleanly sized (always >= 44 px) */
+.shop .sw-acts {
+  flex: none; width: 178px; max-width: none; display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+}
+.shop .sw-main-act { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
+.shop button.buy {
+  display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 6px;
+  min-height: 46px; font-size: 16px; padding: 5px 12px;
+  box-shadow: inset 0 2px 0 rgba(255, 250, 232, 0.35), inset 0 -3px 0 rgba(30, 14, 20, 0.22), 0 3px 0 var(--ink);
+}
+.shop .sw-main-act button.buy:not(:disabled) {
+  box-shadow: inset 0 2px 0 rgba(255, 250, 232, 0.38), inset 0 -3px 0 rgba(30, 14, 20, 0.22), 0 0 0 2px var(--ink), 0 0 10px 2px rgba(255, 214, 110, 0.65);
+}
+.shop .sw-main-act button.buy:disabled { box-shadow: inset 0 2px 0 rgba(255, 250, 232, 0.2), 0 2px 0 var(--ink); }
+.shop .sw-acts > button.secondary { min-height: 44px; font-size: 14px; padding: 3px 12px; align-self: stretch; opacity: 0.94; }
+.pr-part { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+.pr-ico { width: 18px; height: 18px; object-fit: contain; filter: drop-shadow(0 1px 0 rgba(43, 33, 24, 0.7)); }
+
+/* --- Structured detail cards for Castle, Hand, Great Cauldron, Eagle Perch --- */
+.sh-detail-card {
+  padding: 12px 14px; border-radius: 16px;
+  background: linear-gradient(180deg, #fffdf7 0%, #f9efda 100%);
+  border: 3px solid rgba(138, 90, 51, 0.52);
+  box-shadow: inset 0 2px 0 #fff, 0 3px 0 rgba(43, 33, 24, 0.16);
+}
+.sh-detail-card.locked { opacity: 0.86; }
+.sh-detail-head { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 2px solid rgba(138, 90, 51, 0.2); }
+.sh-detail-grid { display: flex; gap: 14px; align-items: flex-start; }
+.sh-detail-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.sh-showcase {
+  flex: none; padding: 10px 12px; border-radius: 12px;
+  background: linear-gradient(180deg, #a8d7f0 0%, #d8eef7 72%, #86a656 73%, #739445 100%);
+  border: 2.5px solid var(--ink); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+.sh-detail-art {
+  position: relative; flex: none; width: 92px; height: 92px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 35% 30%, #fffdf6 0%, #f1e2c2 100%);
+  border: 2.5px solid rgba(138, 90, 51, 0.55); box-shadow: inset 0 2px 0 #fff;
+}
+.sh-detail-art img { width: 76px; height: 76px; object-fit: contain; }
+.sh-art-cauldron img { position: absolute; width: 82px; height: 82px; }
+.sh-detail-info .sh-buy { margin-top: 4px; width: 100%; }
+.sh-detail-info .sh-buy button.buy { min-width: 190px; }
+
+/* --- Improved tier pips (tier 7 stands out as golden royal crest tier) --- */
+.pips { gap: 4px; }
+.pips i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--ink); background: rgba(43, 33, 24, 0.13); }
+.pips i.top { border-radius: 3px; transform: rotate(45deg); margin-left: 2px; border-color: #6b4514; }
+.pips i.top.on { border-color: var(--ink); }
+
+/* --- The rise of the keep animation (A5) --- */
 .sh-keep.building .sh-svg { animation: cb-rise 1.1s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
 @keyframes cb-rise {
   0% { transform: translateY(9%) scale(0.94); filter: brightness(0.7); }
@@ -51,7 +212,7 @@
 @keyframes cb-star { 0% { transform: scale(0) rotate(0); opacity: 0; } 50% { transform: scale(1.3) rotate(40deg); opacity: 1; } 100% { transform: scale(0.6) rotate(90deg); opacity: 0; } }
 .cb-name {
   position: absolute; left: 50%; top: 10%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
-  padding: 6px 14px; border-radius: 12px; background: rgba(43, 33, 24, 0.82); border: 2px solid var(--mustard);
+  padding: 6px 14px; border-radius: 12px; background: rgba(43, 33, 24, 0.86); border: 2px solid var(--mustard);
   color: var(--cream); font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 14px; text-align: center;
   animation: cb-name 1.2s ease-out both;
 }
@@ -62,28 +223,88 @@
   font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 12px; color: var(--cream); text-shadow: 0 1px 0 var(--ink), 0 0 3px var(--ink);
 }
 
-@media (max-height: 500px) {
-  .castle-goal { font-size: 13px; padding: 4px 8px; margin-bottom: 5px; }
+/* --- Mobile landscape (<= 520px tall): compact 2-zone weapon cards, zero stretched bars --- */
+@media (max-height: 520px) {
+  .castle-goal { padding: 5px 9px; margin-bottom: 6px; gap: 8px; border-width: 2.5px; border-radius: 11px; font-size: 12.5px; }
+  .cg-ico { width: 26px; height: 26px; }
   .cg-now { font-size: 15px; }
+  .cg-why { font-size: 12px; }
+  .cg-bar { height: 20px; }
+  .cg-bar b { font-size: 11.5px; }
   .cb-name b { font-size: 18px; }
+
+  .shop .sh-spot { width: 48px; height: 48px; min-width: 48px; min-height: 48px; border-width: 2.5px; }
+  .shop .sh-spot-name { font-size: 11px; padding: 1.5px 5px; border-radius: 6px; }
+  .shop .sh-badge.lock { width: 22px; height: 22px; top: -6px; right: -6px; }
+
+  .shop .sw-list { gap: 6px; margin-top: 4px; }
+  .shop .sw-row { padding: 6px 8px; gap: 8px; border-radius: 11px; border-width: 2px; flex-wrap: nowrap; align-items: center; }
+  .shop .sw-row.worn { border-left-width: 4px; }
+  .sw-pic-box { width: 52px; height: 52px; border-radius: 9px; }
+  .shop .sw-pic { width: 46px; height: 46px; }
+  .shop .sw-name { font-size: 15px; gap: 5px; }
+  .shop .sw-worn { font-size: 11px; padding: 0 5px; border-width: 1.5px; }
+  .shop .sw-desc { font-size: 12px; line-height: 1.2; }
+  .shop .sw-next { padding: 2px 6px; font-size: 11.5px; gap: 4px; margin-top: 3px; border-radius: 7px; }
+  .shop .sw-now, .shop .sw-then { width: 24px; height: 24px; }
+  .shop .sw-acts { width: 152px; flex: none; flex-direction: column; gap: 4px; }
+  .shop .sw-main-act button.buy { min-height: 44px; font-size: 14px; padding: 3px 8px; }
+  .shop .sw-acts > button.secondary { min-height: 44px; font-size: 13px; padding: 2px 8px; }
+  .pr-ico { width: 15px; height: 15px; }
+  .pips i { width: 10px; height: 10px; border-width: 1.5px; }
+
+  .sh-detail-card { padding: 8px 10px; border-radius: 12px; border-width: 2.5px; }
+  .sh-detail-head { margin-bottom: 6px; padding-bottom: 4px; }
+  .sh-detail-grid { gap: 10px; }
+  .sh-showcase { padding: 6px 8px; border-width: 2px; }
+  .sh-stages img { height: 84px; }
+  .sh-detail-art { width: 72px; height: 72px; border-radius: 11px; }
+  .sh-detail-art img { width: 58px; height: 58px; }
+  .sh-art-cauldron img { width: 64px; height: 64px; }
+  .sh-detail-info { gap: 4px; }
+  .sh-detail-info .sh-buy button.buy { min-width: 150px; min-height: 44px; font-size: 14px; }
+}
+
+/* --- Very narrow landscape phones (e.g. 640x360): stack actions neatly if side < 380px --- */
+@media (max-width: 680px) and (max-height: 520px) {
+  .shop .sw-row { flex-wrap: wrap; }
+  .shop .sw-acts { width: 100%; flex-direction: row; align-items: stretch; }
+  .shop .sw-main-act { flex: 1 1 auto; }
+  .shop .sw-acts > button.secondary { flex: none; min-width: 82px; }
+}
+
+/* --- Portrait & narrow screens (<= 640px wide, portrait): vertical stack, full-width cards --- */
+@media (max-width: 640px) and (orientation: portrait) {
+  #ui .overlay:has(> .shop) {
+    padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  }
+  .panel.shop {
+    width: 100%; height: 100%; padding: 8px 10px; gap: 8px; border-width: 3px; border-radius: 16px; outline: none;
+  }
+  .sh-top { flex-wrap: wrap; gap: 6px 10px; }
+  .sh-top h2 { font-size: 24px; -webkit-text-stroke-width: 3px; }
+  .sh-top .wallet { width: 100%; justify-content: space-around; font-size: 18px; min-height: 40px; padding: 3px 8px; gap: 6px; }
+  .sh-body { flex-direction: column; gap: 8px; }
+  .sh-keep {
+    width: 100%; max-width: none; height: 35vh; min-height: 235px; max-height: 310px;
+    aspect-ratio: auto; border-width: 3px; border-radius: 12px;
+    background: linear-gradient(180deg, #79b8e2 0%, #b9dff0 78%, #8ea85c 89%, #6f8f43 90%, #6f8f43 100%);
+  }
+  .shop .sh-spot { width: 48px; height: 48px; min-width: 48px; min-height: 48px; }
+  .shop .sh-spot-name { font-size: 10.5px; padding: 1px 5px; }
+  .sh-side { flex: 1 1 0; width: 100%; padding: 0 2px 8px 0; }
+  .shop .sw-row { flex-wrap: wrap; padding: 8px; }
+  .shop .sw-acts { width: 100%; flex-direction: row; align-items: stretch; gap: 8px; }
+  .shop .sw-main-act { flex: 1 1 auto; }
+  .shop .sw-acts > button.secondary { flex: none; min-width: 92px; }
+  .sh-detail-grid { flex-direction: column; align-items: stretch; }
+  .sh-showcase { align-self: center; }
+  .sh-detail-art { align-self: center; }
+  .sh-detail-info .sh-buy button.buy { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sh-keep.building .sh-svg, .cb-dust, .cb-star, .cb-name, .castle-build { animation-duration: 0.35s; }
+  .sh-keep.building .sh-svg, .cb-dust, .cb-star, .cb-name, .castle-build,
+  .sh-side.sh-fade > *, .shop .sw-row.bought, .sh-detail-card.bought { animation: none !important; }
   .cb-dust, .cb-star { display: none; }
-}
-
-/* A weapon row (I-10): its upgrade button is the main action, large and first; "Wear" / "Take off"
-   comes second, smaller and set apart. On short landscape phones the actions sit in their own line
-   under the text, so the price line is never cut off. */
-.shop .sw-acts { gap: 6px; }
-.shop .sw-main-act { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
-.shop .sw-main-act button.buy { min-height: 48px; font-size: 16px; box-shadow: 0 0 0 2px var(--ink), 0 0 10px 2px rgba(255, 214, 110, 0.75); }
-.shop .sw-main-act button.buy:disabled { box-shadow: none; }
-.shop .sw-acts > button.secondary { min-height: 44px; font-size: 13px; padding: 2px 10px; align-self: flex-end; opacity: 0.92; }
-@media (max-height: 500px) {
-  .shop .sw-row { flex-wrap: wrap; }
-  .shop .sw-acts { flex: 1 1 100%; max-width: none; flex-direction: row; align-items: flex-start; gap: 10px; }
-  .shop .sw-main-act { flex: 1 1 auto; }
-  .shop .sw-acts > button.secondary { flex: none; align-self: flex-start; margin-left: auto; }
 }

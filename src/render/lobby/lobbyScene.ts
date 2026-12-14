@@ -8,7 +8,7 @@
 import Phaser from 'phaser';
 import { LOBBY_ART, LOBBY_HALL_ART, LOBBY_WORLD_SIZE, lobbyKey } from '../../art/lobby';
 import { LOBBY_HALL } from '../../config/lobby';
-import { TEX_SCALE, weaponKey } from '../textures';
+import { TEX_SCALE, propKey, weaponKey } from '../textures';
 import { ensureHall } from './hallTextures';
 import {
   HALL_LINES, HALL_PIECES, KING_GROUP, KING_SPOT, NAME_BANNER, ROOM, STATIONS, WEAPON_PEGS, WEAPON_SIZE,
@@ -28,6 +28,8 @@ export interface LobbyState {
   coop: boolean;
   /** The endless table is mended (level 10 won). */
   endless: boolean;
+  /** True when the player can currently buy a castle tier, weapon, hand or station upgrade in the shop. */
+  shopReady?: boolean;
 }
 
 export interface LobbyHooks {
@@ -48,6 +50,7 @@ interface StationView {
   img: Phaser.GameObjects.Image | null;
   label: Phaser.GameObjects.Text;
   sub: Phaser.GameObjects.Text | null;
+  lockImg: Phaser.GameObjects.Image;
   pill: Phaser.GameObjects.Graphics;
   /** Where it stands right now (corner stations move with the view). */
   x: number; y: number; lx: number; ly: number;
@@ -93,6 +96,12 @@ export class LobbyScene extends Phaser.Scene {
   private bubbleT = 0;
   private doorGlow!: Phaser.GameObjects.Graphics;
   private potFx!: Phaser.GameObjects.Graphics;
+  private shopBadgeFx!: Phaser.GameObjects.Graphics;
+  private shopBadgeText!: Phaser.GameObjects.Text;
+  private tapFx!: Phaser.GameObjects.Graphics;
+  private tapRing: { x: number; y: number; t: number } | null = null;
+  private hovered: StationId | 'king' | null = null;
+  private shopReady = false;
   private texts: Phaser.GameObjects.Text[] = [];
   private time0 = 0;
   private stateKey = '';
@@ -119,10 +128,18 @@ export class LobbyScene extends Phaser.Scene {
     this.door = blank().setDepth(1);
     this.windows = HALL_PIECES.windows.map(() => blank().setDepth(1));
     this.doorGlow = this.add.graphics().setDepth(1.2);
-    const pegs = this.add.graphics().setDepth(1.5);
+    const pegs = this.add.graphics().setDepth(1.45);
+    if (WEAPON_PEGS.length > 0) {
+      const rx0 = WEAPON_PEGS[0].x - 16;
+      const rx1 = WEAPON_PEGS[WEAPON_PEGS.length - 1].x + 16;
+      const ry = WEAPON_PEGS[0].y - 25;
+      pegs.fillStyle(0x2b2118, 0.72).fillRoundedRect(rx0, ry, rx1 - rx0, 16, 5);
+      pegs.fillStyle(0x6e4726, 0.85).fillRoundedRect(rx0 + 2, ry + 2, rx1 - rx0 - 4, 11, 3);
+      pegs.fillStyle(0xa87644, 0.45).fillRect(rx0 + 4, ry + 3, rx1 - rx0 - 8, 2);
+    }
     for (const p of WEAPON_PEGS) {
       pegs.fillStyle(0x2b2118, 1).fillCircle(p.x, p.y - 17, 4);
-      pegs.fillStyle(0x777d83, 1).fillCircle(p.x, p.y - 17, 2.4);
+      pegs.fillStyle(0x8c939b, 1).fillCircle(p.x, p.y - 17, 2.2);
       this.weapons.push(this.add.image(p.x, p.y, '__DEFAULT').setDepth(1.5).setVisible(false));
     }
     this.throne = blank().setDepth(3);
@@ -132,16 +149,20 @@ export class LobbyScene extends Phaser.Scene {
     this.guards = KING_GROUP.guards.map((g) => setArt(blank(), 'knight', g.x, g.y, g.scale, g.flipX).setDepth(6));
 
     setArt(blank(), 'nameBanner', NAME_BANNER.x, NAME_BANNER.y, NAME_BANNER.scale).setDepth(2);
-    this.bannerName = this.text(NAME_BANNER.x, NAME_BANNER.y - 12, '', 30, MUSTL_HEX).setDepth(2.1);
-    this.bannerTier = this.text(NAME_BANNER.x, NAME_BANNER.y + 20, '', 19, CREAM).setDepth(2.1);
+    this.bannerName = this.text(NAME_BANNER.x, NAME_BANNER.y - 14, '', 29, MUSTL_HEX).setDepth(2.1);
+    this.bannerTier = this.text(NAME_BANNER.x, NAME_BANNER.y + 15, '', 17, CREAM).setDepth(2.1);
 
     for (const def of STATIONS) {
       const img = def.art ? blank().setDepth(def.depth ?? 4) : null;
       const pill = this.add.graphics().setDepth(10);
       const label = this.text(def.lx, def.ly, def.label, def.size ?? 30, CREAM).setDepth(11);
       const sub = def.id === 'continueLevel' ? this.text(def.lx, def.ly + 32, '', 20, CREAM).setDepth(11) : null;
-      this.stations.set(def.id, { def, img, label, sub, pill, x: def.x, y: def.y, lx: def.lx, ly: def.ly, open: true });
+      const lockImg = this.add.image(def.lx, def.ly, '__DEFAULT').setDepth(11.1).setVisible(false);
+      this.stations.set(def.id, { def, img, label, sub, lockImg, pill, x: def.x, y: def.y, lx: def.lx, ly: def.ly, open: true });
     }
+    this.shopBadgeFx = this.add.graphics().setDepth(11.4);
+    this.shopBadgeText = this.text(0, 0, '!', 20, INK).setDepth(11.5).setVisible(false);
+    this.tapFx = this.add.graphics().setDepth(11.6);
 
     this.bubbleBox = this.add.graphics();
     this.bubbleText = this.add.text(0, 0, '', {
@@ -153,8 +174,16 @@ export class LobbyScene extends Phaser.Scene {
     // Plain DOM events: the battle scene's pointer handling cancels the mouse events Phaser would use.
     const canvas = this.game.canvas;
     const onDown = (e: PointerEvent) => this.onDown(e.clientX, e.clientY);
+    const onMove = (e: PointerEvent) => { if (e.pointerType === 'mouse') this.onHover(e.clientX, e.clientY); };
+    const onLeave = () => this.setHover(null);
     canvas.addEventListener('pointerdown', onDown);
-    this.events.once(Phaser.Scenes.Events.DESTROY, () => canvas.removeEventListener('pointerdown', onDown));
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerleave', onLeave);
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => {
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerleave', onLeave);
+    });
     this.refresh(true);
   }
 
@@ -247,15 +276,84 @@ export class LobbyScene extends Phaser.Scene {
     this.tweens.add({ targets: t, scaleX: sx * fx, scaleY: sy * fy, duration, yoyo: true, onComplete: () => t.setScale(sx, sy) });
   }
 
-  /** A small squash on the tapped object, so the tap feels answered. */
+  /** Gentle desktop hover highlight and pointer cursor over stations and the King. */
+  private onHover(cx: number, cy: number) {
+    if (!this.hooks.canTap() || !this.shownTier) { this.setHover(null); return; }
+    const w = this.cssToRoom(cx, cy);
+    const hit = this.hit(w.x, w.y);
+    if (hit) { this.setHover(hit); return; }
+    if (Math.hypot(w.x - KING_SPOT.x, w.y - KING_SPOT.y) <= KING_SPOT.r) { this.setHover('king'); return; }
+    this.setHover(null);
+  }
+
+  private setHover(next: StationId | 'king' | null) {
+    if (this.hovered === next) return;
+    if (this.hovered && this.hovered !== 'king') {
+      const prev = this.stations.get(this.hovered);
+      prev?.img?.clearTint();
+      prev?.label.clearTint();
+    } else if (this.hovered === 'king') {
+      this.king.clearTint();
+    }
+    this.hovered = next;
+    this.game.canvas.style.cursor = next ? 'pointer' : '';
+    if (next && next !== 'king') {
+      const cur = this.stations.get(next);
+      cur?.img?.setTint(0xfff4d4);
+      cur?.label.setTint(0xfff1a8);
+    } else if (next === 'king') {
+      this.king.setTint(0xfff4d4);
+    }
+  }
+
+  /** A small squash and warm ring ripple on the tapped object, so the tap feels answered. */
   private pop(id: StationId) {
     const v = this.stations.get(id);
     if (v) {
       v.label.setTint(0xfff1a8);
+      this.tapRing = { x: v.x, y: v.y, t: 0 };
       this.time.delayedCall(LOBBY_HALL.stationBounceMs * 3, () => v.label.clearTint());
     }
     const targets = [v?.img, v?.label].filter(Boolean) as (Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform)[];
     for (const t of targets) this.bounceScale(t, 1.08, 0.94, LOBBY_HALL.stationBounceMs);
+  }
+
+  /** Draws a carved wooden plaque behind a station's label, with hierarchy for main actions. */
+  private drawPlaque(v: StationView, shopReady: boolean) {
+    const g = v.pill.clear();
+    if (!v.label.visible) return;
+    const locked = !v.open;
+    const isMain = v.def.id === 'campaign';
+    const isShopReady = v.def.id === 'armoury' && shopReady;
+    const isContinue = v.def.id === 'continueLevel';
+    const lockPad = locked && v.lockImg.visible ? 26 : 0;
+    const contentW = Math.max(v.label.width + lockPad, v.sub?.visible ? v.sub.width : 0);
+    const pw = contentW + (isMain ? 38 : 30);
+    const bh = v.label.height + (v.sub?.visible ? v.sub.height + 4 : 0) + (isMain ? 12 : 8);
+    const x0 = v.lx - pw / 2;
+    const y0 = v.ly - v.label.height / 2 - (isMain ? 6 : 4);
+    const rad = Math.min(18, bh / 2);
+
+    // Drop shadow & dark ink frame
+    g.fillStyle(0x160e08, 0.42).fillRoundedRect(x0, y0 + 4, pw, bh, rad);
+    g.fillStyle(0x2b2118, 0.96).fillRoundedRect(x0 - 3, y0 - 3, pw + 6, bh + 6, rad + 2);
+
+    // Carved wood / teal / dark locked body
+    const body = locked ? 0x3b2c22 : isContinue ? 0x2c6e69 : isMain ? 0x7e4d25 : 0x5c391e;
+    const topHi = locked ? 0x624d3d : isContinue ? 0x58aca4 : isMain ? 0xf3cb5e : isShopReady ? 0xf3cb5e : 0xb88450;
+    const botSh = locked ? 0x241a13 : isContinue ? 0x1d4b48 : 0x3a2210;
+    g.fillStyle(body, 0.95).fillRoundedRect(x0, y0, pw, bh, rad);
+    g.fillStyle(botSh, 0.45).fillRoundedRect(x0 + 2, y0 + bh - 7, pw - 4, 6, 4);
+    g.lineStyle(isMain || isShopReady ? 2.5 : 1.5, topHi, isMain || isShopReady ? 0.9 : 0.45).strokeRoundedRect(x0 + 1.5, y0 + 1.5, pw - 3, bh - 3, Math.max(4, rad - 1));
+
+    // Tiny brass nail heads on larger plaques
+    if (pw >= 120) {
+      const cy = y0 + bh / 2;
+      for (const nx of [x0 + 10, x0 + pw - 10]) {
+        g.fillStyle(0x2b2118, 0.9).fillCircle(nx, cy, 3.2);
+        g.fillStyle(isMain || isShopReady ? 0xf3cb5e : 0xa0a8b0, 0.95).fillCircle(nx - 0.4, cy - 0.4, 1.8);
+      }
+    }
   }
 
   /** Builds the hall of one castle tier: walls, floor, ceiling, door, windows, cauldron, throne, decor. */
@@ -265,7 +363,7 @@ export class LobbyScene extends Phaser.Scene {
     this.shell.wall.forEach((img, i) => setArt(img, `wall${tier}`, i * L.tileW, L.wallTop));
     this.shell.floor.forEach((img, i) => setArt(img, `floor${tier}`, i * L.tileW, L.floorTop));
     this.shell.ceiling.forEach((img, i) => setArt(img, `ceiling${tier}`, i * L.tileW, 0));
-    this.shell.pennants.forEach((img, i) => (look.pennants ? setArt(img, 'pennants', i * L.tileW, L.ceilingH - 6) : img.setVisible(false)));
+    this.shell.pennants.forEach((img, i) => (look.pennants ? setArt(img, 'pennants', i * L.tileW, L.ceilingH - 12) : img.setVisible(false)));
     setArt(this.door, `door${tier}`, HALL_PIECES.door.x, HALL_PIECES.door.y);
     this.windows.forEach((img, i) => setArt(img, `window${tier}`, HALL_PIECES.windows[i].x, HALL_PIECES.windows[i].y));
     setArt(this.cauldron, `cauldron${tier}`, KING_GROUP.cauldron.x, KING_GROUP.cauldron.y, KING_GROUP.cauldron.scale);
@@ -292,7 +390,8 @@ export class LobbyScene extends Phaser.Scene {
       });
     }
     if (!this.shownTier) return;
-    const key = `${this.shownTier}|${s.weapons.join(',')}|${s.pending ? `${s.pending.level}:${s.pending.wave}` : '-'}|${s.coop}|${s.endless}|${this.fitKey}`;
+    this.shopReady = !!s.shopReady;
+    const key = `${this.shownTier}|${s.weapons.join(',')}|${s.pending ? `${s.pending.level}:${s.pending.wave}` : '-'}|${s.coop}|${s.endless}|${this.shopReady ? 1 : 0}|${this.fitKey}`;
     if (!force && key === this.stateKey) return;
     this.stateKey = key;
     this.weapons.forEach((img, i) => {
@@ -301,20 +400,28 @@ export class LobbyScene extends Phaser.Scene {
       img.setTexture(weaponKey(id, 1)).setVisible(true);
       img.setScale(WEAPON_SIZE / Math.max(img.width, img.height));
     });
+    const hasLockTex = this.textures.exists(propKey('iconLocked'));
     for (const v of this.stations.values()) {
       const pos = stationPos(v.def, this.view);
       Object.assign(v, pos);
       v.open = v.def.id === 'coop' ? s.coop : v.def.id === 'play' ? s.endless : true;
       if (v.img) setArt(v.img, stationArt(v.def, this.shownTier, v.open), v.x, v.y, v.def.scale ?? 1);
       const on = v.def.id === 'continueLevel' ? !!s.pending : true;
-      v.label.setVisible(on).setPosition(v.lx, v.ly).setText(v.open ? v.def.label : `${v.def.label} 🔒`).setAlpha(v.open ? 1 : 0.85);
+      const showLock = on && !v.open && hasLockTex;
+      v.label.setVisible(on).setText(v.def.label).setAlpha(v.open ? 1 : 0.88);
+      if (showLock) {
+        const iconSize = Math.round((v.def.size ?? 30) * 0.92);
+        const shift = iconSize * 0.56;
+        v.label.setPosition(v.lx + shift * 0.65, v.ly);
+        v.lockImg.setTexture(propKey('iconLocked')).setOrigin(0.5).setDisplaySize(iconSize, iconSize)
+          .setPosition(v.lx - v.label.width / 2 - shift * 0.2, v.ly).setVisible(true);
+      } else {
+        v.label.setPosition(v.lx, v.ly);
+        v.lockImg.setVisible(false);
+      }
       v.sub?.setVisible(on).setPosition(v.lx, v.ly + 32);
       if (v.sub && s.pending) v.sub.setText(`Level ${s.pending.level}, wave ${s.pending.wave}`);
-      v.pill.clear();
-      if (!on) continue;
-      const pw = Math.max(v.label.width + 26, v.sub?.visible ? v.sub.width + 26 : 0);
-      const bh = v.label.height + (v.sub?.visible ? v.sub.height : 0) + 4;
-      v.pill.fillStyle(0x2b2118, v.open ? 0.6 : 0.4).fillRoundedRect(v.lx - pw / 2, v.ly - v.label.height / 2 - 2, pw, bh, 16);
+      this.drawPlaque(v, this.shopReady);
     }
   }
 
@@ -378,6 +485,33 @@ export class LobbyScene extends Phaser.Scene {
     if (door.label.visible) {
       const a = 0.45 + 0.35 * Math.sin(t * 3.4);
       dg.lineStyle(10, 0xffd27a, a).strokeRoundedRect(HALL_PIECES.door.x - 100, HALL_PIECES.door.y - 236, 200, 236, { tl: 90, tr: 90, bl: 0, br: 0 });
+    }
+
+    // Subtle pulsing golden "!" badge on the Shop when an upgrade or castle tier is affordable.
+    const sb = this.shopBadgeFx.clear();
+    const shop = this.stations.get('armoury');
+    if (this.shopReady && shop && shop.label.visible) {
+      const pulse = 1 + 0.08 * Math.sin(t * 4.2);
+      const bx = shop.lx + shop.label.width / 2 + 20;
+      const by = shop.ly - shop.label.height / 2 - 2;
+      sb.fillStyle(0xffe074, 0.28 + 0.16 * Math.sin(t * 4.2)).fillCircle(bx, by, 20 * pulse);
+      sb.fillStyle(0x2b2118, 1).fillCircle(bx, by, 15 * pulse);
+      sb.fillStyle(0xf3cb5e, 1).fillCircle(bx, by, 12 * pulse);
+      sb.fillStyle(0xfff3bf, 0.8).fillCircle(bx - 3, by - 3, 4 * pulse);
+      this.shopBadgeText.setVisible(true).setPosition(bx, by + 1).setScale(pulse);
+    } else {
+      this.shopBadgeText.setVisible(false);
+    }
+
+    // Brief golden tap ripple when a station is tapped.
+    const tf = this.tapFx.clear();
+    if (this.tapRing) {
+      this.tapRing.t += dt * 4.2;
+      if (this.tapRing.t >= 1) this.tapRing = null;
+      else {
+        const u = this.tapRing.t;
+        tf.lineStyle(6 * (1 - u), 0xffe48a, 0.85 * (1 - u)).strokeCircle(this.tapRing.x, this.tapRing.y, 28 + u * 64);
+      }
     }
 
     if (this.bubbleT > 0) {

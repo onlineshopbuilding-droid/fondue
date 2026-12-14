@@ -6,7 +6,7 @@ import { SLOTS } from '../../config/slots';
 import { TIER_MAX } from '../../config/tiers';
 import { weaponById } from '../../config/weapons';
 import { equip, slotCastleTier, slotOpen, slotRole, weaponsForRole } from '../../modes';
-import { esc, pipsHtml, weaponUri } from '../html';
+import { esc, pipsHtml, uiIconHtml, weaponUri } from '../html';
 import type { ScreenContext } from './context';
 
 /** The slot whose choice is open below the strip, or null. */
@@ -22,7 +22,7 @@ export function loadoutHtml(ctx: ScreenContext): string {
     const open = slotOpen(p, ctx.world, i);
     const id = p.data.keep.loadout[i];
     const def = id ? weaponById(id) : undefined;
-    const inner = !open ? '<span class="lo-lock" aria-hidden="true">🔒</span>'
+    const inner = !open ? `<span class="lo-lock" aria-hidden="true">${uiIconHtml('lock', 'ui-ico')}</span>`
       : def ? `<img src="${weaponUri(def.id, p.weaponTier(def.id) || 1)}" alt="">` : '<span class="lo-empty" aria-hidden="true">+</span>';
     const label = !open ? `${s.name} slot, opens with castle tier ${slotCastleTier(i)}`
       : `${s.name} slot: ${def ? `${def.name}, tier ${p.weaponTier(def.id)}` : 'empty'}. Tap to change.`;
@@ -32,7 +32,7 @@ export function loadoutHtml(ctx: ScreenContext): string {
   const next = SLOTS.map((s, i) => ({ s, i, tier: slotCastleTier(i) }))
     .filter((x) => !slotOpen(p, ctx.world, x.i))
     .sort((a, b) => a.tier - b.tier)[0];
-  const nextLine = next ? `<div class="lo-next" id="loNext"><span aria-hidden="true">🔒</span> ${esc(next.s.name)} slot opens with castle tier ${next.tier}</div>` : '';
+  const nextLine = next ? `<div class="lo-next" id="loNext">${uiIconHtml('lock', 'ui-ico')} ${esc(next.s.name)} slot opens with castle tier ${next.tier}</div>` : '';
   let choice = '';
   if (openSlot !== null && slotOpen(p, ctx.world, openSlot)) {
     const role = slotRole(openSlot);

@@ -1,9 +1,11 @@
 // Small HTML building blocks shared by the screens: escaping, art as image addresses and the
 // standard back button. Screens build their markup as strings, so everything dynamic goes through `esc`.
 import { RIGS } from '../art/characters';
+import { LOBBY_ART, lobbyKey } from '../art/lobby';
 import { PROPS } from '../art/props';
 import { weaponArt } from '../art/weapons';
 import { ASSETS, propKey, weaponKey } from '../art/registry';
+import type { Currency } from '../config/currencies';
 import type { EnemyType } from '../config/enemies';
 
 /** Makes any text safe to place inside HTML or an attribute. */
@@ -25,8 +27,36 @@ const pageUri = (svg: string): string => {
 /** The image file that replaces a prop (src/config/assets.ts), or undefined if it shows its drawing. */
 export const propImage = (name: string): string | undefined => ASSETS[propKey(name)]?.art.image;
 
+/** The image file that replaces a lobby piece, or undefined if it shows its drawing. */
+export const lobbyImage = (name: string): string | undefined => ASSETS[lobbyKey(name)]?.art.image;
+
 /** A prop drawing (or the image file that replaces it) as an address an <img> can show. */
 export const artUri = (name: string) => propImage(name) ?? svgUri(PROPS[name].svg);
+
+const lobbyCache = new Map<string, string>();
+
+/** A lobby piece (or the painted image replacing it) as an address an <img> can show. */
+export function lobbyUri(name: string): string {
+  let uri = lobbyCache.get(name);
+  if (uri === undefined) { uri = LOBBY_ART[name] ? lobbyImage(name) ?? pageUri(LOBBY_ART[name].svg) : ''; lobbyCache.set(name, uri); }
+  return uri;
+}
+
+/** Painted icon for one of the three lasting currencies (Cheese, Gold, Raider Crests). */
+export function currencyIconHtml(currency: Currency, cls = 'ui-ico'): string {
+  const src = currency === 'cheese'
+    ? propUri('cheese')
+    : currency === 'gold'
+      ? propUri('coin')
+      : propImage('iconCrest') ?? lobbyUri('trophyShield') ?? propUri('iconCrest');
+  return `<img class="${cls} ui-ico-${currency}" src="${src}" alt="" aria-hidden="true">`;
+}
+
+/** Painted UI icon replacing system emojis in menus, badges and headers. */
+export function uiIconHtml(kind: 'lock' | 'castle' | 'book', cls = 'ui-ico'): string {
+  const prop = kind === 'lock' ? 'iconLocked' : kind === 'castle' ? 'iconCastle' : 'iconBook';
+  return `<img class="${cls} ui-ico-${kind}" src="${propUri(prop)}" alt="" aria-hidden="true">`;
+}
 
 const weaponCache = new Map<string, string>();
 

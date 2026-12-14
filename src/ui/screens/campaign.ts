@@ -13,7 +13,7 @@ import { levelOf, worldById } from '../../config/worlds';
 import type { LevelDef } from '../../config/worlds/types';
 import { CAMPAIGN, levelCheese, unlocksOfLevel } from '../../modes';
 import { MAP_SYMBOLS, STEP, bandsOf, endsHtml, landName, landscapeHtml, mapWidth, pathSvg, stationX, stationY } from '../campaignArt';
-import { BACK_BUTTON, esc, navRow } from '../html';
+import { BACK_BUTTON, currencyIconHtml, esc, navRow, uiIconHtml } from '../html';
 import { walletHtml } from './keep';
 import type { ScreenContext } from './context';
 import type { Screen } from './screen';
@@ -59,7 +59,7 @@ function stationHtml(ctx: ScreenContext, l: LevelDef, current: number): string {
   const badges = [
     l.boss ? '<svg class="cm-helm" viewBox="0 0 44 30" aria-hidden="true"><use href="#cm-pothelm"/></svg>' : '',
     hasUnlock && !done ? '<span class="cm-q" aria-hidden="true">?</span>' : '',
-    castle ? `<span class="cm-castle" data-tier="${castle}" aria-hidden="true">🏰${castle}</span>` : '',
+    castle ? `<span class="cm-castle" data-tier="${castle}" aria-hidden="true">${uiIconHtml('castle', 'ui-ico cm-castle-ico')}${castle}</span>` : '',
     done ? '<span class="cm-check" aria-hidden="true">✓</span>' : '',
     done || got > 0 ? `<span class="cm-got${got === CHEESE.perLevel ? ' full' : ''}" aria-hidden="true">${got}🧀</span>` : '',
     l.id === current && !done ? '<svg class="cm-mouse" viewBox="0 0 44 40" aria-hidden="true"><use href="#cm-mouse"/></svg>' : '',
@@ -97,16 +97,16 @@ function cardHtml(ctx: ScreenContext, id: number): string {
   const got = cheeseCount(mask);
   const b = CHEESE.bits;
   const has = (bit: number) => (mask & (1 << bit)) !== 0;
-  const pip = (bit: number, text: string) => `<li class="${has(bit) ? 'got' : ''}"><span class="cm-ck" aria-hidden="true">${has(bit) ? '🧀' : '○'}</span>${esc(text)}</li>`;
+  const pip = (bit: number, text: string) => `<li class="${has(bit) ? 'got' : ''}"><span class="cm-ck" aria-hidden="true">${has(bit) ? currencyIconHtml('cheese', 'ui-ico') : '○'}</span>${esc(text)}</li>`;
   const ch = challengeTexts(l);
   const cheeseList = `<ul class="cm-card-cheese" id="cardCheese">
       ${pip(b.win, 'Win')}${pip(b.gateHalf, `Gate above ${Math.round(CHEESE.gateHalf * 100)} %`)}${pip(b.gateHigh, `Gate above ${Math.round(CHEESE.gateHigh * 100)} %`)}
       ${ch[0] ? pip(b.challenge1, ch[0]) : ''}${ch[1] ? pip(b.challenge2, ch[1]) : ''}</ul>`;
-  const cheeseLine = `<span class="cm-cheese-ico" aria-hidden="true">🧀</span> <b id="cardGot">${got}</b>/${CHEESE.perLevel} cheese${done ? ' · replays pay gold' : ''}`;
+  const cheeseLine = `${currencyIconHtml('cheese', 'ui-ico cm-cheese-ico')} <b id="cardGot">${got}</b>/${CHEESE.perLevel} cheese${done ? ' · replays pay gold' : ''}`;
   const unlocks = unlocksOfLevel(ctx.world, id).filter((u) => u.kind !== 'castle');
   const castle = castleTierAtLevel(id);
   const castleLine = castle
-    ? `<div class="cm-card-castle" id="cardCastle"><span aria-hidden="true">🏰</span> Castle tier ${castle} can be built${done ? '' : ' after this win'}: ${esc(CASTLE_TIERS[castle - 1]?.name ?? '')}</div>`
+    ? `<div class="cm-card-castle" id="cardCastle">${uiIconHtml('castle', 'ui-ico')} Castle tier ${castle} can be built${done ? '' : ' after this win'}: ${esc(CASTLE_TIERS[castle - 1]?.name ?? '')}</div>`
     : '';
   let unlockLine = '';
   if (unlocks.length > 0) {
@@ -195,13 +195,13 @@ export const campaignScreen: Screen = {
       <div class="cm-head">
         <div class="cm-head-back">${BACK_BUTTON}</div>
         <h2>Campaign</h2>
-        <div class="cm-castle-tier" id="campaignCastle" data-tier="${p.data.keep.castleTier}"><span aria-hidden="true">🏰</span> ${esc(castleTierName(p.data.keep.castleTier))}</div>
+        <div class="cm-castle-tier" id="campaignCastle" data-tier="${p.data.keep.castleTier}">${uiIconHtml('castle', 'ui-ico')} ${esc(castleTierName(p.data.keep.castleTier))}</div>
         <div class="cm-progress" id="campaignProgress">
           <div class="cm-progress-text"><span id="levelsWon">${won}</span>/${levels.length} won</div>
           <div class="cm-bar"><div class="cm-bar-fill" style="width:${((won / levels.length) * 100).toFixed(1)}%"></div></div>
         </div>
         ${walletHtml(ctx)}
-        <button class="cm-book" data-a="openBook" id="openStorybook" aria-label="Storybook" title="Storybook"><span aria-hidden="true">📖</span></button>
+        <button class="cm-book" data-a="openBook" id="openStorybook" aria-label="Storybook" title="Storybook">${uiIconHtml('book', 'ui-ico cm-book-ico')}</button>
       </div>
       <div class="cm-scroll" id="mapScroll" data-keep-scroll>
         <div class="cm-world" id="levelList" style="width:${w}px">
