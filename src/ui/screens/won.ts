@@ -16,7 +16,7 @@ import { CAMPAIGN, levelCheese } from '../../modes';
 import { markIntroSeen, shopAfterWin, type Intro } from '../../modes/tutorial';
 import { slotIntro } from '../../modes/unlocks';
 import { CASTLE_READY_LINES, FIRST_WIN_LINES, STATION_INTROS } from '../../config/worlds/fondue/story';
-import { esc, navRow, propUri } from '../html';
+import { currencyIconHtml, esc, navRow, propUri, uiIconHtml } from '../html';
 import type { ScreenContext } from './context';
 import type { Screen } from './screen';
 
@@ -36,7 +36,7 @@ export function cheeseList(texts: string[], have: number, fresh: number): string
     const isNew = (fresh & (1 << bit)) !== 0;
     const got = (have & (1 << bit)) !== 0;
     const cls = isNew ? 'new' : got ? 'got' : 'open';
-    return `<li class="cheese-${cls}" data-bit="${bit}"><span class="cur-icon">${got ? '🧀' : '◯'}</span> ${esc(text)}${isNew ? ' <b>New!</b>' : ''}</li>`;
+    return `<li class="cheese-${cls}" data-bit="${bit}"><span class="cur-icon">${got ? currencyIconHtml('cheese', 'ui-ico') : '◯'}</span> ${esc(text)}${isNew ? ' <b>New!</b>' : ''}</li>`;
   });
   return `<ul class="cheese-list" id="cheeseList">${rows.join('')}</ul>`;
 }
@@ -103,7 +103,7 @@ export const wonScreen: Screen = {
       ? `<ul class="unlocks" id="unlocks">${others.map((u) => `<li>${esc(unlockName(u))}</li>`).join('')}</ul>`
       : '';
     const castleBanner = castle && castle.kind === 'castle'
-      ? `<div class="won-castle" id="wonCastle" data-tier="${castle.tier}"><span class="won-castle-ico" aria-hidden="true">🏰</span><span>${esc(unlockName(castle))}</span></div>`
+      ? `<div class="won-castle" id="wonCastle" data-tier="${castle.tier}"><span class="won-castle-ico" aria-hidden="true">${uiIconHtml('castle', 'ui-ico')}</span><span>${esc(unlockName(castle))}</span></div>`
       : '';
     // Straight into the shop only from a solo run: leaving a co-op run would close the room.
     const shopButton = castle && !guest && ctx.session?.role !== 'host';
@@ -131,7 +131,7 @@ export const wonScreen: Screen = {
     return `<div class="panel narrow won"><div class="won-body">
       <div class="won-head"><h2>Level ${rules.level ?? ''} won!</h2>
         <div class="won-name" id="wonLevel">${esc(level?.name ?? '')}</div>
-        <div class="won-cheese" id="wonCheese"><span class="cur-icon">🧀</span> +${reward.cheese}</div></div>
+        <div class="won-cheese" id="wonCheese">${currencyIconHtml('cheese', 'ui-ico won-cheese-ico')} +${reward.cheese}</div></div>
       <div class="won-side">${castleBanner}${kingSaysHtml(king.lines)}${note}${cheese}</div>
       <div class="won-foot">${purse}${unlocks}
         ${reward.story ? `<p class="story" id="story">${esc(reward.story)}</p>` : ''}

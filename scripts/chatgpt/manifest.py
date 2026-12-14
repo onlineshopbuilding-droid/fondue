@@ -33,6 +33,10 @@ SHEETS.update({
     'props-ui-a': ['handOpen', 'crestToken', 'iconPause', 'iconLocked', 'iconCastle'],
     'props-ui-b': ['handClosed', 'king', 'kingTalk', 'hookChain', 'perchHook'],
     'props-eagle': ['banner', 'eagleHeadOpen', 'eagleHeadShut'],
+    # Great Cauldron (battlefield & Keep Shop): modular back rim + cheese, front iron belly, stone plinth mound.
+    'props-cauldron': ['potBack', 'potFront', 'potMound'],
+    # Extra UI & wallet icons (optional sheet; cheese, coin, iconLocked, iconCastle already exist).
+    'props-ui-icons': ['iconCrest', 'iconBook', 'iconCheck', 'iconReady', 'iconRotate'],
 })
 
 ASSETS: dict[str, tuple[str, str, str]] = {}
@@ -45,6 +49,15 @@ for sheet, objs in SHEETS.items():
         for o in objs:
             name = o[2:] if o.startswith('l-') else o
             ASSETS[f'lobby:{name}'] = (o, 'bottom', f'lobby/{name}.webp')
+    elif sheet == 'props-cauldron':
+        ASSETS['prop:potMound'] = ('potMound', 'bottom', 'props/potMound.webp')
+        ASSETS['prop:potRearBack'] = ('potBack', 'bottom', 'props/potRearBack.webp')
+        ASSETS['prop:potRearFront'] = ('potFront', 'bottom', 'props/potRearFront.webp')
+        ASSETS['prop:cauldronBack'] = ('potBack', 'bottom', 'props/cauldronBack.webp')
+        ASSETS['prop:cauldronFront'] = ('potFront', 'bottom', 'props/cauldronFront.webp')
+    elif sheet == 'props-ui-icons':
+        for o in ('iconCrest', 'iconBook'):
+            ASSETS[f'prop:{o}'] = (o, 'center', f'props/{o}.webp')
     elif sheet.startswith('props-'):
         for o in objs:
             align = 'bottom' if o in ('king', 'kingTalk', 'perchHook') else 'center'

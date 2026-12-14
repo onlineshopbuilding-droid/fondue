@@ -146,7 +146,7 @@ export const HALL_LOOK: readonly HallLook[] = [
     at('trophyShield', 'wallA'), at('trophyShield', 'wallB', { flipX: true }), at('barrel', 'farL', { depth: 3 }), at('banner', 'wallC'), at('banner', 'wallD', { flipX: true }),
   ] },
   { name: 'Bannered Keep', throne: 'throne', pennants: true, decor: [
-    at('banner', 'wallA'), at('banner', 'wallB', { flipX: true }), at('banner', 'wallC'), at('banner', 'wallD'), at('trophyShield', 'footB', { scale: 0.7, depth: 2 })
+    at('banner', 'wallA'), at('banner', 'wallB', { scale: 0.72, flipX: true }), at('banner', 'wallC'), at('banner', 'wallD'), at('trophyShield', 'footA', { scale: 0.72, depth: 2 }),
   ] },
   { name: 'Gilded Keep', throne: 'throneGold', pennants: true, decor: [
     hang('chandelier', 320), hang('chandelier', 870), at('banner', 'wallA'), at('trophyShield', 'wallB'), at('candelabra', 'farL', { depth: 3 }), at('candelabra', 'farR', { depth: 3 }),

@@ -104,7 +104,7 @@ node scripts/list-assets.ts
 Die Größe und der Ankerpunkt gelten in Weltpixeln. „Bilddatei in Pixeln“ ist die Größe, in der man eine Ersatzdatei anlegt.
 
 <!-- ASSETS:START (erzeugt von scripts/list-assets.ts, nicht von Hand ändern) -->
-Stand: 511 Assets.
+Stand: 513 Assets.
 
 ### Figurenteile (86)
 
@@ -197,7 +197,7 @@ Stand: 511 Assets.
 | `rig:crow:body` | 50 × 34 | 25, 16 | 100 × 68 | 0, -12 | static | Start |
 | `rig:crow:wingFront` | 37 × 41 | 13, 31 | 74 × 82 | 3, -16 | armFront | Start |
 
-### Requisiten, Burg und Effekte (230)
+### Requisiten, Burg und Effekte (232)
 
 | Name | Größe in Weltpixeln | Ankerpunkt (x, y) | Bilddatei in Pixeln | Gruppe |
 |---|---|---|---|---|
@@ -257,6 +257,8 @@ Stand: 511 Assets.
 | `prop:iconPause` | 64 × 64 | 32, 32 | 128 × 128 | Start |
 | `prop:iconLocked` | 64 × 64 | 32, 32 | 128 × 128 | Start |
 | `prop:iconCastle` | 40 × 40 | 20, 20 | 80 × 80 | Start |
+| `prop:iconCrest` | 64 × 64 | 32, 32 | 128 × 128 | Start |
+| `prop:iconBook` | 64 × 64 | 32, 32 | 128 × 128 | Start |
 | `prop:king` | 124 × 164 | 62, 160 | 248 × 328 | Start |
 | `prop:kingTalk` | 124 × 164 | 62, 160 | 248 × 328 | Start |
 | `prop:keep0` | 300 × 660 | 0, 660 | 600 × 1320 | Start |

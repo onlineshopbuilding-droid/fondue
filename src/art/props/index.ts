@@ -12,7 +12,7 @@ import { gibHelmet, gibPlate, gibBoot, gibStick, coin, crestToken, splat1, splat
 import { banner } from './signboard';
 import { snowball, snowDrift, pinecone, hornet, cheeseStream, cheesePool, swingLog } from './weaponFx';
 import { KING_ART } from '../king';
-import { iconWheel, iconStomper, iconComet, iconMortar, iconFrost, iconBellows, iconBolter, iconPause, iconLocked, iconCastle } from './icons';
+import { iconWheel, iconStomper, iconComet, iconMortar, iconFrost, iconBellows, iconBolter, iconPause, iconLocked, iconCastle, iconCrest, iconBook } from './icons';
 
 // ---------------------------------------------------------------------------------------------
 // Gates, crack overlays and the road cauldron are drawn in ../castle with the rest of the keep.
@@ -79,6 +79,8 @@ export const PROPS: Record<string, Art> = {
   iconPause,
   iconLocked,
   iconCastle,
+  iconCrest,
+  iconBook,
   ...KING_ART,
   ...CASTLE_ART,
 };

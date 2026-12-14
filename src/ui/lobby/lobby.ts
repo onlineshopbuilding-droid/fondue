@@ -9,7 +9,8 @@ import { KING_LOBBY_LINES } from '../../config/worlds/fondue/story';
 import { TABLE_LOCKED_LINES } from '../../config/lobby';
 import type { Session } from '../../game/session';
 import { TABLE_UNLOCK_LEVEL } from '../../config/slotTiers';
-import { coopTableOpen, endlessOpen } from '../../modes';
+import { STATION_IDS } from '../../config/keep';
+import { coopTableOpen, endlessOpen, quote } from '../../modes';
 import type { Profile } from '../../profile';
 import { diveOf, fadeOf, stepLobby } from '../../render/lobby/dive';
 import { linesFor, pickLine, STATIONS, type StationId } from '../../render/lobby/layout';
@@ -81,13 +82,19 @@ export class Lobby {
   private state(): LobbyState {
     const p = this.host.profile;
     const pending = this.host.pendingRun();
+    const w = this.host.world;
+    const shopReady = quote(p, { kind: 'castle' }, w).allowed
+      || quote(p, { kind: 'hand' }, w).allowed
+      || STATION_IDS.some((id) => quote(p, { kind: 'station', id }, w).allowed)
+      || WEAPONS.some((def) => def.enabled && quote(p, { kind: 'weapon', id: def.id }, w).allowed);
     return {
-      levelDone: p.highestLevelDone(this.host.world),
+      levelDone: p.highestLevelDone(w),
       castleTier: p.data.keep.castleTier,
-      weapons: WEAPONS.filter((w) => w.enabled && p.hasWeapon(w.id)).map((w) => w.id),
+      weapons: WEAPONS.filter((def) => def.enabled && p.hasWeapon(def.id)).map((def) => def.id),
       pending: pending ? { level: pending.rules.level ?? 1, wave: pendingWave(pending) } : null,
-      coop: coopTableOpen(p, this.host.world),
-      endless: endlessOpen(p, this.host.world),
+      coop: coopTableOpen(p, w),
+      endless: endlessOpen(p, w),
+      shopReady,
     };
   }
 

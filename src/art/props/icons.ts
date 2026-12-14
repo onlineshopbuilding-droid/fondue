@@ -137,3 +137,34 @@ export const iconCastle = centred(
     2.5,
   ),
 );
+
+/** Heraldic Raider Crest shield emblem (fallback until painted props-ui-icons.png overrides it). */
+export const iconCrest = centred(
+  64,
+  64,
+  ink(
+    fxGlyph('M14 12H50V32C50 45 32 54 32 54C32 54 14 45 14 32Z', WOOD, 2.5, 1.2) +
+      sh.stroke('M19 17H45V31C45 41 32 48 32 48C32 48 19 41 19 31Z', WOODL, 1.4, 0.7) +
+      fxGlyph('M17 24A6 6 0 1 1 25 18Z', STONEL, 1.4, 0.8) +
+      fxGlyph('M47 24A6 6 0 1 0 39 18Z', STONEL, 1.4, 0.8) +
+      fxGlyph('M23 36V26A9 9 0 0 1 41 26V36Z', IRON, 2, 1.2) +
+      l('M26 28H38M32 23V34', 2.2, INK) +
+      fxGlyph('M32 10L39 14L32 17Z', RUST, 1.2, 0.8),
+    2.6,
+  ),
+);
+
+/** Leather-bound storybook with a cheese seal (fallback until painted props-ui-icons.png overrides it). */
+export const iconBook = centred(
+  64,
+  64,
+  ink(
+    fxGlyph('M14 14C14 10 18 8 23 8H48V50H21C17 50 14 52 14 54Z', WOOD, 2.5, 1.2) +
+      fxGlyph('M16 48H48V56H20C16 56 14 54 14 51C14 49 15 48 16 48Z', CREAM, 1.5, 0.8) +
+      sh.stroke('M21 12V46', WOODD, 2.5, 0.8) +
+      fxGlyph('M26 34H42V25L26 20Z', MUST, 1.6, 0.8) +
+      c(31, 29, 2, GOLDD) +
+      c(37, 30, 1.6, GOLDD),
+    2.6,
+  ),
+);

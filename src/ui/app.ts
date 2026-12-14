@@ -23,6 +23,8 @@ import { RIGS } from '../art/characters';
 import { computeView, readSafeArea, renderScale, sameView } from '../render/viewport';
 import type { RunResult, RunRules, RunSetup } from '../sim/rules';
 import type { Meta } from '../sim/types';
+import { GAME_NAME } from '../config/game';
+import { esc, propUri } from './html';
 import { FIRST_FIGHT_TIP, LOADING_TIPS, STATION_TIPS, weaponTip } from './content';
 import { BUILD, CoopRoom, type CoopRoomHost } from './coop/room';
 import { EnemyPopup } from './enemyPopup';
@@ -178,7 +180,10 @@ export class App implements ScreenContext, CoopRoomHost {
     this.bindLogoLongPress();
     const rotate = document.createElement('div');
     rotate.id = 'rotate';
-    rotate.innerHTML = '<div class="phone-icon"></div><div>Turn your phone sideways to play</div>';
+    rotate.innerHTML = `<div class="rotate-card"><div class="rotate-title">${esc(GAME_NAME)}</div>`
+      + `<img class="rotate-king" src="${propUri('king')}" alt="">`
+      + `<div class="phone-icon" aria-hidden="true"><span></span></div>`
+      + `<div class="rotate-msg">Turn your phone sideways to play</div></div>`;
     document.body.appendChild(rotate);
     window.matchMedia(UPRIGHT_PHONE).addEventListener('change', (e) => { if (e.matches) this.pauseSoloFight(); });
     this.startBackgroundTicker();
